@@ -453,10 +453,13 @@ class HybridHSNEngine:
             or ""
         ).strip()
 
-        # Primary anchor keeps raw_query + primary commercial article (deduplicated), never diluted with secondary fields
+        # Primary anchor stays anchored on concise product identity without diluting short names
+        # with multi-sentence prose (which flows cleanly through function_text, material_text, and component_text).
+        raw_words = str(raw_query or "").split()
         anchor_terms: List[str] = []
         seen_tok: Set[str] = set()
-        for part in (raw_query, anchor):
+        anchor_sources = (anchor,) if (anchor and len(raw_words) > 12) else (raw_query, anchor)
+        for part in anchor_sources:
             for tok in str(part or "").split():
                 tl = tok.lower()
                 if tl not in seen_tok:

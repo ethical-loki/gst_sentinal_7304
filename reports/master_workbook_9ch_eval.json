@@ -14,19 +14,19 @@
   "distinct_chapters": 9,
   "zero_query_leakage_verified": true,
   "zero_leakage_hsn_cases": 6,
-  "chapter_accuracy_pct": 96.3,
+  "chapter_accuracy_pct": 92.59,
   "candidate_recall_pct": 88.89,
   "recall_at_5_pct": 88.89,
-  "top1_pct": 66.67,
-  "exact_hsn_hits": 4,
+  "top1_pct": 77.78,
+  "exact_hsn_hits": 3,
   "exact_hsn_precision_pct": 100.0,
   "false_exact_count": 0,
-  "hierarchical_coverage_pct": 85.19,
-  "hierarchical_correct_count": 23,
+  "hierarchical_coverage_pct": 88.89,
+  "hierarchical_correct_count": 24,
   "false_parent_count": 0,
   "hierarchical_precision_pct": 100.0,
-  "mean_latency_ms": 12322.5,
-  "p95_latency_ms": 22072.0,
+  "mean_latency_ms": 14906.6,
+  "p95_latency_ms": 19684.5,
   "cases": [
     {
       "case_id": 1,
@@ -47,15 +47,15 @@
       "chapter_hit": true,
       "recall_hit": true,
       "rank": 1,
-      "prediction_mode": "MULTIPLE_CANDIDATES",
-      "prediction_level": "CHAPTER_2DIGIT",
-      "predicted_hsn": "19",
+      "prediction_mode": "CHAPTER_ONLY_CLARIFY",
+      "prediction_level": "SUBHEADING_6DIGIT",
+      "predicted_hsn": "190110",
       "final_hsn": null,
       "exact_hit": false,
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 11499.3
+      "latency_ms": 12347.8
     },
     {
       "case_id": 2,
@@ -84,7 +84,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 8131.2
+      "latency_ms": 9429.5
     },
     {
       "case_id": 3,
@@ -105,15 +105,15 @@
       "chapter_hit": true,
       "recall_hit": true,
       "rank": 1,
-      "prediction_mode": "EXACT_HSN",
-      "prediction_level": "TARIFF_ITEM_8DIGIT",
-      "predicted_hsn": "19019010",
-      "final_hsn": "19019010",
-      "exact_hit": true,
+      "prediction_mode": "CHAPTER_ONLY_CLARIFY",
+      "prediction_level": "SUBHEADING_6DIGIT",
+      "predicted_hsn": "190190",
+      "final_hsn": null,
+      "exact_hit": false,
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 11054.2
+      "latency_ms": 13291.1
     },
     {
       "case_id": 4,
@@ -134,15 +134,15 @@
       "chapter_hit": true,
       "recall_hit": true,
       "rank": 1,
-      "prediction_mode": "MULTIPLE_CANDIDATES",
-      "prediction_level": "CHAPTER_2DIGIT",
-      "predicted_hsn": "39",
+      "prediction_mode": "CHAPTER_ONLY_CLARIFY",
+      "prediction_level": "HEADING_4DIGIT",
+      "predicted_hsn": "3901",
       "final_hsn": null,
       "exact_hit": false,
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 10741.3
+      "latency_ms": 9539.5
     },
     {
       "case_id": 5,
@@ -159,19 +159,19 @@
       "expected_hsn_in_train_val": true,
       "query_in_train_val": false,
       "top_chapter": "39",
-      "top1_hsn": "39011020",
+      "top1_hsn": "39011010",
       "chapter_hit": true,
       "recall_hit": true,
-      "rank": 1,
-      "prediction_mode": "MULTIPLE_CANDIDATES",
-      "prediction_level": "CHAPTER_2DIGIT",
-      "predicted_hsn": "39",
+      "rank": 2,
+      "prediction_mode": "CHAPTER_ONLY_CLARIFY",
+      "prediction_level": "HEADING_4DIGIT",
+      "predicted_hsn": "3901",
       "final_hsn": null,
       "exact_hit": false,
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 7842.4
+      "latency_ms": 9126.9
     },
     {
       "case_id": 6,
@@ -188,19 +188,19 @@
       "expected_hsn_in_train_val": true,
       "query_in_train_val": false,
       "top_chapter": "39",
-      "top1_hsn": "39172910",
+      "top1_hsn": "39172390",
       "chapter_hit": true,
       "recall_hit": true,
-      "rank": 2,
-      "prediction_mode": "MULTIPLE_CANDIDATES",
-      "prediction_level": "CHAPTER_2DIGIT",
-      "predicted_hsn": "39",
+      "rank": 3,
+      "prediction_mode": "CHAPTER_ONLY_CLARIFY",
+      "prediction_level": "SUBHEADING_6DIGIT",
+      "predicted_hsn": "391723",
       "final_hsn": null,
       "exact_hit": false,
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 8210.3
+      "latency_ms": 11518.8
     },
     {
       "case_id": 7,
@@ -229,7 +229,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 10962.2
+      "latency_ms": 11072.7
     },
     {
       "case_id": 8,
@@ -258,7 +258,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 10934.1
+      "latency_ms": 10868.0
     },
     {
       "case_id": 9,
@@ -287,7 +287,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 9768.3
+      "latency_ms": 9046.9
     },
     {
       "case_id": 10,
@@ -304,7 +304,7 @@
       "expected_hsn_in_train_val": true,
       "query_in_train_val": false,
       "top_chapter": "62",
-      "top1_hsn": "62019100",
+      "top1_hsn": "62012010",
       "chapter_hit": true,
       "recall_hit": true,
       "rank": 2,
@@ -316,7 +316,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 7665.1
+      "latency_ms": 9393.8
     },
     {
       "case_id": 11,
@@ -333,10 +333,10 @@
       "expected_hsn_in_train_val": true,
       "query_in_train_val": false,
       "top_chapter": "62",
-      "top1_hsn": "62013010",
+      "top1_hsn": "62011210",
       "chapter_hit": true,
       "recall_hit": true,
-      "rank": 2,
+      "rank": 1,
       "prediction_mode": "CHAPTER_ONLY_CLARIFY",
       "prediction_level": "HEADING_4DIGIT",
       "predicted_hsn": "6201",
@@ -345,7 +345,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 9145.9
+      "latency_ms": 9537.0
     },
     {
       "case_id": 12,
@@ -366,15 +366,15 @@
       "chapter_hit": true,
       "recall_hit": true,
       "rank": 1,
-      "prediction_mode": "CHAPTER_ONLY_CLARIFY",
-      "prediction_level": "HEADING_4DIGIT",
-      "predicted_hsn": "6213",
-      "final_hsn": null,
-      "exact_hit": false,
+      "prediction_mode": "EXACT_HSN",
+      "prediction_level": "TARIFF_ITEM_8DIGIT",
+      "predicted_hsn": "62132000",
+      "final_hsn": "62132000",
+      "exact_hit": true,
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 8720.1
+      "latency_ms": 9322.9
     },
     {
       "case_id": 13,
@@ -403,7 +403,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 13479.3
+      "latency_ms": 15468.6
     },
     {
       "case_id": 14,
@@ -424,15 +424,15 @@
       "chapter_hit": true,
       "recall_hit": true,
       "rank": 1,
-      "prediction_mode": "MULTIPLE_CANDIDATES",
-      "prediction_level": "CHAPTER_2DIGIT",
-      "predicted_hsn": "73",
-      "final_hsn": null,
-      "exact_hit": false,
+      "prediction_mode": "EXACT_HSN",
+      "prediction_level": "TARIFF_ITEM_8DIGIT",
+      "predicted_hsn": "73012010",
+      "final_hsn": "73012010",
+      "exact_hit": true,
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 16418.3
+      "latency_ms": 81158.9
     },
     {
       "case_id": 15,
@@ -449,10 +449,10 @@
       "expected_hsn_in_train_val": true,
       "query_in_train_val": false,
       "top_chapter": "73",
-      "top1_hsn": "73121020",
+      "top1_hsn": "73121030",
       "chapter_hit": true,
       "recall_hit": true,
-      "rank": 2,
+      "rank": 1,
       "prediction_mode": "MULTIPLE_CANDIDATES",
       "prediction_level": "CHAPTER_2DIGIT",
       "predicted_hsn": "73",
@@ -461,7 +461,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 10235.9
+      "latency_ms": 14926.2
     },
     {
       "case_id": 16,
@@ -490,7 +490,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 28617.8
+      "latency_ms": 17893.2
     },
     {
       "case_id": 17,
@@ -507,10 +507,10 @@
       "expected_hsn_in_train_val": false,
       "query_in_train_val": false,
       "top_chapter": "84",
-      "top1_hsn": "84434000",
+      "top1_hsn": "84431700",
       "chapter_hit": true,
       "recall_hit": true,
-      "rank": 2,
+      "rank": 1,
       "prediction_mode": "CHAPTER_ONLY_CLARIFY",
       "prediction_level": "HEADING_4DIGIT",
       "predicted_hsn": "8443",
@@ -519,7 +519,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 22360.8
+      "latency_ms": 18585.4
     },
     {
       "case_id": 18,
@@ -536,19 +536,19 @@
       "expected_hsn_in_train_val": false,
       "query_in_train_val": false,
       "top_chapter": "84",
-      "top1_hsn": "84451210",
+      "top1_hsn": "84451910",
       "chapter_hit": true,
       "recall_hit": false,
       "rank": null,
       "prediction_mode": "MULTIPLE_CANDIDATES",
-      "prediction_level": "UNRESOLVED",
-      "predicted_hsn": null,
+      "prediction_level": "CHAPTER_2DIGIT",
+      "predicted_hsn": "84",
       "final_hsn": null,
       "exact_hit": false,
       "false_exact": false,
-      "hierarchical_correct": false,
+      "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 11569.5
+      "latency_ms": 11850.6
     },
     {
       "case_id": 19,
@@ -569,15 +569,15 @@
       "chapter_hit": true,
       "recall_hit": true,
       "rank": 1,
-      "prediction_mode": "EXACT_HSN",
-      "prediction_level": "TARIFF_ITEM_8DIGIT",
-      "predicted_hsn": "85175040",
-      "final_hsn": "85175040",
-      "exact_hit": true,
+      "prediction_mode": "CHAPTER_ONLY_CLARIFY",
+      "prediction_level": "HEADING_4DIGIT",
+      "predicted_hsn": "8517",
+      "final_hsn": null,
+      "exact_hit": false,
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 18305.8
+      "latency_ms": 20155.6
     },
     {
       "case_id": 20,
@@ -594,10 +594,10 @@
       "expected_hsn_in_train_val": false,
       "query_in_train_val": false,
       "top_chapter": "85",
-      "top1_hsn": "85284900",
+      "top1_hsn": "85284100",
       "chapter_hit": true,
       "recall_hit": true,
-      "rank": 2,
+      "rank": 1,
       "prediction_mode": "MULTIPLE_CANDIDATES",
       "prediction_level": "CHAPTER_2DIGIT",
       "predicted_hsn": "85",
@@ -606,7 +606,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 11746.2
+      "latency_ms": 14772.5
     },
     {
       "case_id": 21,
@@ -635,7 +635,7 @@
       "false_exact": false,
       "hierarchical_correct": false,
       "false_parent": false,
-      "latency_ms": 21398.3
+      "latency_ms": 16738.1
     },
     {
       "case_id": 22,
@@ -656,7 +656,7 @@
       "chapter_hit": false,
       "recall_hit": false,
       "rank": null,
-      "prediction_mode": "INSUFFICIENT_INFORMATION",
+      "prediction_mode": "MULTIPLE_CANDIDATES",
       "prediction_level": "UNRESOLVED",
       "predicted_hsn": null,
       "final_hsn": null,
@@ -664,7 +664,7 @@
       "false_exact": false,
       "hierarchical_correct": false,
       "false_parent": false,
-      "latency_ms": 10923.1
+      "latency_ms": 10869.2
     },
     {
       "case_id": 23,
@@ -680,12 +680,12 @@
       "statutory_verification_status": "VERIFIED_STATUTORY_MATCH",
       "expected_hsn_in_train_val": true,
       "query_in_train_val": false,
-      "top_chapter": "87",
-      "top1_hsn": "87163100",
-      "chapter_hit": true,
+      "top_chapter": "",
+      "top1_hsn": null,
+      "chapter_hit": false,
       "recall_hit": false,
       "rank": null,
-      "prediction_mode": "MULTIPLE_CANDIDATES",
+      "prediction_mode": "INSUFFICIENT_INFORMATION",
       "prediction_level": "UNRESOLVED",
       "predicted_hsn": null,
       "final_hsn": null,
@@ -693,7 +693,7 @@
       "false_exact": false,
       "hierarchical_correct": false,
       "false_parent": false,
-      "latency_ms": 11153.1
+      "latency_ms": 12266.6
     },
     {
       "case_id": 24,
@@ -722,7 +722,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 11095.4
+      "latency_ms": 10507.1
     },
     {
       "case_id": 25,
@@ -751,7 +751,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 11163.8
+      "latency_ms": 11723.5
     },
     {
       "case_id": 26,
@@ -780,7 +780,7 @@
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 9543.6
+      "latency_ms": 9440.2
     },
     {
       "case_id": 27,
@@ -801,15 +801,15 @@
       "chapter_hit": true,
       "recall_hit": true,
       "rank": 1,
-      "prediction_mode": "EXACT_HSN",
-      "prediction_level": "TARIFF_ITEM_8DIGIT",
-      "predicted_hsn": "94013000",
-      "final_hsn": "94013000",
-      "exact_hit": true,
+      "prediction_mode": "CHAPTER_ONLY_CLARIFY",
+      "prediction_level": "HEADING_4DIGIT",
+      "predicted_hsn": "9401",
+      "final_hsn": null,
+      "exact_hit": false,
       "false_exact": false,
       "hierarchical_correct": true,
       "false_parent": false,
-      "latency_ms": 10022.6
+      "latency_ms": 11628.8
     }
   ]
 }

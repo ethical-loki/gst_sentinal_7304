@@ -1,0 +1,5 @@
+{
+  "file_hash": "76154ba0d436810c72486520d3e7d840f78b514b2e04f5b64fbd2ea56c469aee",
+  "total_records": 4851,
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2"
+}

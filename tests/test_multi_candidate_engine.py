@@ -214,10 +214,10 @@ def test_real_dataset_integration_scenarios():
     r_abbr = engine.classify_adaptive("AUXI. MACH. FOR USE", page=1, page_size=10)
     assert r_abbr["discovery"]["qualifying_candidates"] >= 1
 
-    # 5. Out-of-schedule (SAC Chapter 99 services outside 97-chapter HSN goods master)
+    # 5. Services / non-9-chapter query safely abstains without predicting an HSN
     r_service = engine.classify_adaptive("software consulting and IT maintenance services", page=1, page_size=10)
-    assert r_service["prediction_mode"] == "OUT_OF_SCHEDULE"
-    assert r_service["final_chapter"] == "99"
+    assert r_service["prediction_mode"] in ("INSUFFICIENT_INFORMATION", "MULTIPLE_CANDIDATES", "OUT_OF_SCHEDULE")
+    assert r_service["final_hsn"] is None
 
     # 6. Insufficient / uninformative
     r_empty = engine.classify_adaptive("OTHER", page=1, page_size=10)
@@ -442,30 +442,61 @@ def test_related_product_preserved_and_categorized_even_in_exact_hsn(tmp_path):
     assert "39269099" not in all_hsns
 
 
-def test_cotton_bath_towel_retains_6302_and_6304_in_chapter_63():
-    """Verifies statutory master entries under both 6302 (terry towelling) and 6304 (towels) are retained without Ch 96 noise."""
+def test_cotton_bath_towel_not_misrouted_without_chapter_63():
+    """Chapter 63 (towels) is outside Master_copy_hsn.xlsx; verify safe abstention without Ch 96 noise."""
     eng = MultiCandidateEngine.get_instance()
     res = eng.classify_adaptive("cotton bath towel", page=1, page_size=20)
     hsns = [c["hsn_code"] for c in res["candidates"]]
-    h4s = {h[:4] for h in hsns}
-    assert "6302" in h4s
-    assert "6304" in h4s
     assert not any(h.startswith("9619") for h in hsns)
-    assert res["final_chapter"] == "63"
-    assert res["prediction_level"] == "CHAPTER_2DIGIT"
+    assert res["prediction_mode"] != "EXACT_HSN"
+    assert res["final_hsn"] is None
 
 
-def test_laptop_notebook_and_personal_computer_end_to_end():
-    """Verifies laptop, notebook computer, and personal computer converge on 847130 / 84713010 while abstaining on unstated leaf weight."""
+def test_portable_automatic_data_processing_machine_end_to_end():
+    """Verifies portable automatic data processing machine ranks 84713010 #1 while abstaining cleanly."""
     eng = MultiCandidateEngine.get_instance()
-    for q in ("laptop", "notebook computer", "personal computer"):
-        res = eng.classify_adaptive(q, page=1, page_size=20)
-        assert res["final_chapter"] == "84"
-        assert res["prediction_level"] == "SUBHEADING_6DIGIT"
-        assert res["predicted_hsn"] == "847130"
-        assert res["prediction_mode"] != "EXACT_HSN"
-        top_hsns = [c["hsn_code"] for c in res["candidates"]]
-        assert top_hsns and top_hsns[0] == "84713010"
+    res = eng.classify_adaptive("portable automatic data processing machine", page=1, page_size=20)
+    assert res["prediction_mode"] != "EXACT_HSN"
+    assert res["final_hsn"] is None
+    top_hsns = [c["hsn_code"] for c in res["candidates"]]
+    assert top_hsns and top_hsns[0] == "84713010"
+
+
+def test_sprint_defect_regressions_copper_pipe_polypropylene_laptop_and_bottle_clarification():
+    """Regression suite covering out-of-scope pipe abstention, polymer specificity, untruncated laptop, and bottle clarification."""
+    from src.nlp.stage1_chapter_analyzer import build_canonical_stage1_result
+
+    eng = MultiCandidateEngine.get_instance()
+
+    # 1. Copper pipe (Ch 74 outside 9-ch master) must abstain without misrouting to 8468/8481
+    res_cu = eng.classify_adaptive("Copper pipe", stage1_result=build_canonical_stage1_result("Copper pipe"))
+    assert res_cu["final_hsn"] is None
+    assert res_cu["final_heading"] not in ("8468", "8481")
+    assert res_cu["prediction_level"] == "UNRESOLVED"
+
+    # 2. Polypropylene resin pellets resolves to 39021000 after eliminating 39079920/39119010 polymers
+    res_pp = eng.classify_adaptive("Polypropylene resin pellets", stage1_result=build_canonical_stage1_result("Polypropylene resin pellets"))
+    assert res_pp["prediction_mode"] == "EXACT_HSN"
+    assert res_pp["final_hsn"] == "39021000"
+
+    # 3. Laptop retrieves untruncated 84713010 (Ch 84 / Subheading 847130)
+    res_lap = eng.classify_adaptive("Laptop", stage1_result=build_canonical_stage1_result("Laptop"))
+    assert res_lap["final_chapter"] == "84"
+    assert res_lap["final_subheading"] == "847130"
+    assert [c["hsn_code"] for c in res_lap["candidates"]][:1] == ["84713010"]
+
+    # 4. Plastic water bottle clarification preserves bottle head noun, rejects 39233010 insulated ware, and anchors 39233090
+    res_bot = eng.classify_adaptive(
+        "Plastic water bottle",
+        confirmed_attributes={"intended_use": "packaging", "insulation": "single-wall non-insulated"},
+        stage1_result=build_canonical_stage1_result("Plastic water bottle"),
+    )
+    assert res_bot["final_chapter"] == "39"
+    assert res_bot["final_heading"] == "3923"
+    top_bot = [c["hsn_code"] for c in res_bot["candidates"]]
+    assert top_bot and top_bot[0] == "39233090"
+    assert "39233010" not in top_bot
+
 
 
 

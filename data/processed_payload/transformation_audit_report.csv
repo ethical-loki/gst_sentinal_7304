@@ -1,8 +1,0 @@
-﻿Invoice Number,Invoice Status,Type,Category / Error Code,Field / JSON Path,Customer Original Value,System Corrected Value,Description / Rule Reason
-INV26784713,INVALID,AUTO_CORRECTION,DATE_FORMAT_NORMALIZATION,docdt1.docdt,21.10.2026,21-10-2026,Standardized date format from '21.10.2026' to '21-10-2026'
-INV26784713,INVALID,AUTO_CORRECTION,NIC_RULE_DATE_RESTRICTION,docdt1.docdt,21-10-2026,21-10-2026,NIC 2-day rule violation: Document date '21-10-2026' is 12 days old. IRN cannot be generated or changed. Prompt: change the date.
-INV26784713,INVALID,AUTO_CORRECTION,FORMAT_NORMALIZATION,itemdtls[1].grossamt,"67196,85",67196.85,"Replaced comma decimal separator '67196,85' with standard point notation '67196.85'"
-INV26784713,INVALID,AUTO_CORRECTION,FORMAT_NORMALIZATION,itemdtls[2].assamt,"5729013,53",5729013.53,"Replaced comma decimal separator '5729013,53' with standard point notation '5729013.53'"
-INV26784713,INVALID,AUTO_CORRECTION,FORMAT_NORMALIZATION,itemdtls[3].totitemval,"35468,57",35468.57,"Replaced comma decimal separator '35468,57' with standard point notation '35468.57'"
-INV26784713,INVALID,AUTO_CORRECTION,DATE_FORMAT_NORMALIZATION,ewbdt1.transporter_doc_date,20/09/2026,20-09-2026,Standardized date format from '20/09/2026' to '20-09-2026'
-INV26784713,INVALID,COMPLIANCE_ERROR,Code 2164,docdt1.docdt,,,"Document date '21-10-2026' is more than 2 days old (12 days ago). As per NIC rule, IRN cannot be generated or changed for invoices older than 2 days. Prompt: change the date. (Reason: NIC Rule: IRN generation/modification is restricted if document date is older than 2 days from current date)"

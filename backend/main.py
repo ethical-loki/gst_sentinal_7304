@@ -74,33 +74,51 @@ def get_hsn_v2_pipeline():
 @app.post("/api/v1/hsn-rag/step1-context-aggregator")
 def step1_context_aggregator_endpoint(body: Dict[str, Any] = Body(default={})):
     """
-    Step 1: Context Aggregator (Product + Material + Form + Chapter Categorization).
-    Extracts base product, material composition, form/state, and active Master Chapters.
+    Step 1: Context Aggregator (Product Name + Product Description -> Intent & Chapter Analysis).
+    Extracts product identity, constituent materials, components, physical/technical attributes,
+    intended function, missing information, and dynamic statutory chapter candidates.
     """
-    base_product = (body.get("product") or body.get("base_product") or body.get("product_name") or "").strip()
+    product_name = (body.get("product_name") or "").strip()
+    product_description = (body.get("product_description") or body.get("description") or "").strip()
+    legacy_product = (body.get("product") or body.get("base_product") or "").strip()
     user_clarification = (body.get("clarification") or body.get("user_clarification") or "").strip()
     existing_attributes = body.get("attributes") or body.get("existing_attributes") or None
     use_cache = bool(body.get("use_cache", True))
 
-    if not base_product:
-        raise HTTPException(status_code=400, detail="'product' is required.")
+    if not (product_name or product_description or legacy_product):
+        raise HTTPException(
+            status_code=400,
+            detail="At least one of 'product_name', 'product_description', or 'product' is required.",
+        )
+
+    from src.nlp.stage1_chapter_analyzer import build_canonical_stage1_result
+    canonical_stage1 = build_canonical_stage1_result(
+        description=legacy_product,
+        clarification=user_clarification,
+        product_name=product_name,
+        product_description=product_description,
+    )
+    base_product = canonical_stage1["original_description"] or product_name or product_description or legacy_product
+    focused_query = canonical_stage1["primary_commercial_article"] or base_product
 
     from src.nlp.hsn_rag_layer import get_hsn_rag_application_layer
     rag_layer = get_hsn_rag_application_layer()
     s1 = rag_layer.stage1_context_aggregator(
         base_product=base_product,
         user_clarification=user_clarification,
-        existing_attributes=existing_attributes
+        existing_attributes=existing_attributes,
+        product_name=product_name,
+        product_description=product_description,
     )
 
     # --- Intent Extraction Stage (Vocabulary Retrieval + LLM Translation + File Grounding) ---
     intent_data = None
-    product_intent = s1.get("product_intent") or {}
-    search_query_for_retrieval = product_intent.get("article_search_query") or base_product
+    product_intent = canonical_stage1.get("product_intent") or s1.get("product_intent") or {}
+    search_query_for_retrieval = product_intent.get("article_search_query") or focused_query
     try:
         from src.nlp.intent_extractor import get_intent_extractor
         extractor = get_intent_extractor()
-        intent_res = extractor.extract_intent(base_product, use_cache=use_cache)
+        intent_res = extractor.extract_intent(focused_query, use_cache=use_cache)
         intent_data = intent_res.model_dump()
         if intent_res.synthesized_search_string:
             search_query_for_retrieval = intent_res.synthesized_search_string
@@ -423,7 +441,8 @@ def step1_context_aggregator_endpoint(body: Dict[str, Any] = Body(default={})):
     try:
         v2_pipe = get_hsn_v2_pipeline()
         if v2_pipe is not None:
-            v2_res = v2_pipe.classify(base_product)
+            v2_query = focused_query if len(base_product.split()) > 16 else base_product
+            v2_res = v2_pipe.classify(v2_query)
             v2_verification = {
                 "status": v2_res.status,
                 "prediction_mode": v2_res.prediction_mode,
@@ -450,22 +469,19 @@ def step1_context_aggregator_endpoint(body: Dict[str, Any] = Body(default={})):
     except Exception as e:
         logger.warning(f"HSNIntelligenceV2 sync skipped: {e}")
 
-    from src.nlp.stage1_chapter_analyzer import build_canonical_stage1_result
-    canonical_stage1 = build_canonical_stage1_result(
-        description=base_product,
-        clarification=user_clarification,
-    )
-
     return {
         "status": "success",
         "step": 1,
-        "base_product": s1.get("base_product"),
+        "product_name_received": canonical_stage1.get("product_name_received", product_name),
+        "product_description_received": canonical_stage1.get("product_description_received", product_description),
+        "consolidated_product_identity": canonical_stage1.get("consolidated_product_identity"),
+        "base_product": s1.get("base_product") or base_product,
         "user_clarification": s1.get("user_clarification"),
         "aggregated_attributes": agg_attrs,
         "product_intent": product_intent,
         "stage1_result": canonical_stage1,
         "query_facts": {
-            "product_name": base_product,
+            "product_name": product_name or base_product,
             "article_noun": query_facts_data.get("article"),
             "constituent_material": query_facts_data.get("material"),
             "commodity_form": query_facts_data.get("form"),
@@ -569,6 +585,8 @@ async def classify_hsn_v2_adaptive(payload: dict):
         or payload.get("query")
         or payload.get("description")
         or (stage1_result.get("original_description") if isinstance(stage1_result, dict) else "")
+        or payload.get("product_name")
+        or payload.get("product_description")
         or ""
     ).strip()
     if not product:
@@ -597,14 +615,20 @@ async def clarify_hsn_v2_adaptive(payload: dict):
     if not orig:
         raise HTTPException(status_code=400, detail="original_description is required.")
     engine = get_multi_candidate_engine()
-    return await asyncio.to_thread(
-        engine.clarify_and_refine,
-        original_description=orig,
-        previous_confirmed=payload.get("previous_confirmed") or payload.get("confirmed_attributes"),
-        new_answers=payload.get("new_answers") or {},
-        page=int(payload.get("page") or 1),
-        page_size=int(payload["page_size"]) if payload.get("page_size") is not None else 20,
-    )
+    try:
+        return await asyncio.to_thread(
+            engine.clarify_and_refine,
+            original_description=orig,
+            previous_confirmed=payload.get("previous_confirmed") or payload.get("confirmed_attributes"),
+            new_answers=payload.get("new_answers") or {},
+            page=int(payload.get("page") or 1),
+            page_size=int(payload["page_size"]) if payload.get("page_size") is not None else 20,
+            clarification_state=payload.get("clarification_state"),
+            stage1_result=payload.get("stage1_result"),
+            required_attributes=payload.get("required_attributes"),
+        )
+    except ValueError as val_err:
+        raise HTTPException(status_code=400, detail=str(val_err))
 
 
 

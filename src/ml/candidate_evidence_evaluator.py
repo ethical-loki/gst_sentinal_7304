@@ -142,6 +142,10 @@ _MATERIAL_FAMILIES: Dict[str, Set[str]] = {
 _SPECIFIC_POLYMER_PATTERNS: Dict[str, str] = {
     "polyamide": r"\b(?:polyamides?|nylons?)\b",
     "polyurethane": r"\bpolyurethanes?\b",
+    "polyacetal": r"\b(?:polyacetals?|polyoxymethylenes?|pom)\b",
+    "polyether": r"\bpolyethers?\b",
+    "alkyd": r"\balkyd\s+resins?\b",
+    "polyallylester": r"\bpolyallylesters?\b",
     "phenoplast": r"\b(?:phenoplasts?|phenolic\s+resins?)\b",
     "aminoplast": r"\b(?:aminoplasts?|urea\s+resins?|melamine\s+resins?)\b",
     "polyethylene": r"\b(?:polyethylene|polymers?\s+of\s+ethylene|hdpe|ldpe|lldpe)\b",
@@ -151,7 +155,7 @@ _SPECIFIC_POLYMER_PATTERNS: Dict[str, str] = {
     "vinyl_acetate": r"\b(?:poly\s*\(?vinyl\s+acetate\)?|vinyl\s+acetate)\b",
     "vinyl_alcohol": r"\bpoly\s*\(?vinyl\s+alcohol\)?|\bpolyvinyl\s+alcohol\b",
     "acrylic": r"\b(?:acrylic\s+polymers?|polymethyl\s+methacrylate|pmma)\b",
-    "polyester": r"\b(?:polyesters?|poly\s*\(?ethylene\s+terephthalate\)?|pet(?!\s+(?:animal|food|dog|cat|bowl)))\b",
+    "polyester": r"\b(?:polyesters?|poly\s*\(?\s*ethylene\s+terep[h]?thalate\s*\)?|poly\s*\(?\s*butylene\s+terep[h]?thalate\s*\)?|poly\s*\(?\s*lactic\s+acid\s*\)?|polylactic\s+acid|polybutylene\s+succinate|pbt|pbs|pla|pet(?!\s+(?:animal|food|dog|cat|bowl)))\b",
     "polycarbonate": r"\bpolycarbonates?\b",
     "cellulose_acetate": r"\bcellulose\s+acetat[ec]s?\b",
     "cellulose_acetobutyrate": r"\bcellulose\s+acetobutyrates?\b",
@@ -160,6 +164,10 @@ _SPECIFIC_POLYMER_PATTERNS: Dict[str, str] = {
     "epoxide": r"\b(?:epoxide(?:\s*-\s*|\s+)resins?|epoxy(?:\s*-\s*|\s+)resins?)\b",
     "silicone": r"\bsilicones?\b",
     "ptfe": r"\b(?:ptfe|polytetrafluoroethylene)\b",
+    "polysulphone": r"\b(?:polysulphones?|polyethersulphones?|polyphenylene\s+sulphones?|pesu|ppsu)\b",
+    "polysulphide": r"\bpolysulphides?\b",
+    "polyterpene": r"\bpolyterpenes?\b",
+    "petroleum_resin": r"\b(?:petroleum\s+resins?|coumarone\s*-?\s*indene\s+resins?)\b",
 }
 
 # Compatible material pairs (e.g. synthetic_textile vs plastics share nylon/polyester terms)
@@ -195,7 +203,7 @@ _MACHINERY_ACTION_TAIL_RE = re.compile(
     re.IGNORECASE,
 )
 _CLOSURE_ACCESSORY_TAIL_RE = re.compile(
-    r"\b(stoppers|caps|lids|corks|closures|capsules|bungs|seals|covers|fittings)\b(?:\s*,\s*|\s+)(?:[^,;]*?\s+)?\bfor\s+[^,;\.]+",
+    r"\b(stoppers|caps|lids|corks|closures|capsules|bungs|seals|covers|fittings|taps|cocks|valves)\b(?:\s*,\s*|\s+)(?:[^;]*?\s+)?\bfor\s+[^;\.]+",
     re.IGNORECASE,
 )
 
@@ -310,6 +318,7 @@ class CandidateProfile:
     parent_heading_tokens: Set[str] = field(default_factory=set)
     functional_tokens: Set[str] = field(default_factory=set)
     material_tokens: Set[str] = field(default_factory=set)
+    statutory_material_tokens: Set[str] = field(default_factory=set)
     chapter_tokens: Set[str] = field(default_factory=set)
     material_families: Set[str] = field(default_factory=set)
     statutory_material_families: Set[str] = field(default_factory=set)
@@ -330,6 +339,7 @@ class CandidateEvidenceResult:
     article_matches: List[str] = field(default_factory=list)
     statutory_article_matches: List[str] = field(default_factory=list)
     material_matches: List[str] = field(default_factory=list)
+    statutory_material_matches: List[str] = field(default_factory=list)
     chapter_compatible: bool = False
     heading_compatible: bool = False
     role_mismatch: str = ""
@@ -338,6 +348,14 @@ class CandidateEvidenceResult:
     evidence_score: float = 0.0
     trace_summary: str = ""
     hierarchy_intelligence: Dict[str, Any] = field(default_factory=dict)
+    shared_product_words: List[str] = field(default_factory=list)
+    identity_alignment: str = "INSUFFICIENT_EVIDENCE"
+    intended_use_alignment: str = "NOT_APPLICABLE"
+    physical_characteristics_alignment: str = "NOT_APPLICABLE"
+    material_alignment: str = "NOT_APPLICABLE"
+    functional_alignment: str = "NOT_APPLICABLE"
+    statutory_scope_alignment: str = "CONDITIONAL_SCOPE"
+    unconfirmed_statutory_qualifiers: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -347,6 +365,7 @@ class CandidateEvidenceResult:
             "article_matches": list(self.article_matches),
             "statutory_article_matches": list(self.statutory_article_matches),
             "material_matches": list(self.material_matches),
+            "statutory_material_matches": list(self.statutory_material_matches),
             "chapter_compatible": self.chapter_compatible,
             "heading_compatible": self.heading_compatible,
             "role_mismatch": self.role_mismatch,
@@ -355,6 +374,14 @@ class CandidateEvidenceResult:
             "evidence_score": round(float(self.evidence_score), 4),
             "trace_summary": self.trace_summary,
             "hierarchy_intelligence": dict(self.hierarchy_intelligence),
+            "shared_product_words": list(self.shared_product_words),
+            "identity_alignment": self.identity_alignment,
+            "intended_use_alignment": self.intended_use_alignment,
+            "physical_characteristics_alignment": self.physical_characteristics_alignment,
+            "material_alignment": self.material_alignment,
+            "functional_alignment": self.functional_alignment,
+            "statutory_scope_alignment": self.statutory_scope_alignment,
+            "unconfirmed_statutory_qualifiers": list(self.unconfirmed_statutory_qualifiers),
         }
 
 
@@ -428,6 +455,7 @@ def build_candidate_profile(raw_rec: Optional[Dict[str, Any]], candidate: Any) -
     stat_mat_text = re.sub(r"\(\s*for\s+example[^)]*\)", " ", stat_mat_raw, flags=re.IGNORECASE)
     stat_mat_text = re.sub(r"\bwhether\s+or\s+not\b[^,;)]*", " ", stat_mat_text, flags=re.IGNORECASE)
     stat_mat_fams = _detect_material_families(_tokenize_content(stat_mat_text), stat_mat_text)
+    stat_mat_tokens = (_tokenize_content(stat_mat_text) & dynamic_mat_cues) | h_intel.statutory_materials
 
     prof = CandidateProfile(
         hsn_code=hsn,
@@ -446,6 +474,7 @@ def build_candidate_profile(raw_rec: Optional[Dict[str, Any]], candidate: Any) -
         parent_heading_tokens=parent_hd_tokens,
         functional_tokens=functional_tokens,
         material_tokens=mat_tokens,
+        statutory_material_tokens=stat_mat_tokens,
         chapter_tokens=chap_tokens,
         material_families=mat_fams,
         statutory_material_families=stat_mat_fams,
@@ -460,6 +489,211 @@ def build_candidate_profile(raw_rec: Optional[Dict[str, Any]], candidate: Any) -
     if len(_PROFILE_CACHE) < 10000 and not art_kws and not mat_kws and not cons_syns:
         _PROFILE_CACHE[cache_key] = prof
     return prof
+
+
+_DEMOGRAPHIC_TOKENS = {
+    "men", "man", "women", "woman", "boy", "boys", "girl", "girls",
+    "child", "children", "infant", "infants", "baby", "babies",
+}
+_QUAL_NEUTRAL_TOKENS = (
+    _STOPWORDS
+    | _DEMOGRAPHIC_TOKENS
+    | {
+        "like", "similar", "kind", "type", "types", "sort", "form", "forms",
+        "use", "used", "using", "purpose", "purposes", "designed", "suitable",
+        "primarily", "mainly", "principally", "source", "sources", "fitting",
+        "fittings", "complete", "handle", "handling", "liquid", "liquids",
+        "new", "general", "item", "items", "whether", "having", "fitted",
+        "equipped", "incorporating", "therefor", "herein", "only", "solely",
+        "not", "elsewhere", "specified", "included",
+    }
+)
+
+
+def _split_disjunctive_parts(clause: str) -> List[str]:
+    """Splits a statutory clause by top-level ',', ';', 'or', or 'and' outside parentheses."""
+    if not clause:
+        return []
+    parts: List[str] = []
+    buf: List[str] = []
+    depth = 0
+    low = clause.lower()
+    i = 0
+    n = len(clause)
+    while i < n:
+        ch = clause[i]
+        if ch == "(":
+            depth += 1
+            buf.append(ch)
+            i += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+            buf.append(ch)
+            i += 1
+        elif depth == 0 and ch in {",", ";"}:
+            part = "".join(buf).strip()
+            if part:
+                parts.append(part)
+            buf = []
+            i += 1
+        elif depth == 0 and low[i:i + 4] == " or ":
+            part = "".join(buf).strip()
+            if part:
+                parts.append(part)
+            buf = []
+            i += 4
+        elif depth == 0 and low[i:i + 5] == " and ":
+            part = "".join(buf).strip()
+            if part:
+                parts.append(part)
+            buf = []
+            i += 5
+        else:
+            buf.append(ch)
+            i += 1
+    tail = "".join(buf).strip()
+    if tail:
+        parts.append(tail)
+    return parts
+
+
+def _evaluate_statutory_qualifiers(
+    product_intent: ProductIntentStructure,
+    profile: CandidateProfile,
+    primary_id_tokens: Set[str],
+    dynamic_mat_cues: Set[str],
+    query_all_toks: Set[str],
+    query_subtype_mods: Set[str],
+    statutory_all_tokens: Set[str],
+    leaf_clauses_are_qualifiers: bool,
+) -> Tuple[List[str], bool]:
+    """
+    Generic, zero-hardcoding check of statutory subheading/tariff-item qualifiers.
+    Returns:
+      - unconfirmed_qualifiers: statutory qualifiers required by the candidate's
+        active subheading/leaf clause that are absent from the query.
+      - specialized_subtype_mismatch: True when the leaf names a specialized
+        modified subtype whose restrictive modifiers
+        are absent from the query while the query states a different subtype modifier.
+    """
+    pos_item, _, _, _ = extract_statutory_exclusions(profile.tariff_item_desc or "")
+    pos_sub6, _, _, _ = extract_statutory_exclusions(profile.subheading_6digit_desc or "")
+    # Ignore truncated subheading stubs (e.g. 'DES' for 'DESIGNED FOR...')
+    if pos_sub6 and len(pos_sub6.strip()) <= 4 and pos_item and pos_item.upper().startswith(pos_sub6.strip().upper()):
+        pos_sub6 = ""
+
+    # Recover compound hyphenated tokens in query (e.g. non-electrical -> nonelectrical)
+    q_raw_low = f"{product_intent.raw_description or ''} {product_intent.finished_article or ''} {product_intent.processing_form or ''} {product_intent.function_use or ''}".lower()
+    q_expanded_toks = set(query_all_toks)
+    for hy in re.findall(r"\b[a-z0-9]+-[a-z0-9]+\b", q_raw_low):
+        q_expanded_toks.add(_stem(hy.replace("-", "")))
+    if "led" in q_expanded_toks:
+        q_expanded_toks.update({"light", "emitting", "diode"})
+    if "light" in q_expanded_toks and "emitting" in q_expanded_toks and "diode" in q_expanded_toks:
+        q_expanded_toks.add("led")
+
+    unconfirmed: List[str] = []
+    seen_unconf: Set[str] = set()
+    leaf_restrictive_unconf: Set[str] = set()
+    leaf_has_head = False
+
+    _FUNCTIONAL_SCOPE_CLAUSE_RE = re.compile(
+        r"\b(?:designed\s+for|solely\s+(?:for|with)|principally\s+(?:for|with)|suitable\s+for|of\s+a\s+kind\s+used|powered\s+by|operated\s+by)\b",
+        re.IGNORECASE,
+    )
+
+    def _inspect_clause(clause_text: str, is_leaf: bool) -> None:
+        nonlocal leaf_has_head
+        clean = (clause_text or "").strip()
+        if not clean or clean.upper() in {"OTHER", "OTHERS"}:
+            return
+        clean_toks = _tokenize_content(clean)
+        clause_names_head = bool(clean_toks & primary_id_tokens)
+        clause_is_functional_scope = bool(_FUNCTIONAL_SCOPE_CLAUSE_RE.search(clean))
+        if not clause_names_head and not clause_is_functional_scope:
+            return
+        # Preserve negative compound cues like 'non-electrical' as single identifiable qualifier strings
+        neg_compounds = [m.lower() for m in re.findall(r"\bnon-[a-z0-9-]{3,}\b", clean, re.IGNORECASE)]
+        for nc in neg_compounds:
+            nc_flat = _stem(nc.replace("-", ""))
+            if nc_flat not in q_expanded_toks and nc not in q_raw_low:
+                if nc not in seen_unconf:
+                    seen_unconf.add(nc)
+                    unconfirmed.append(nc)
+                    if is_leaf:
+                        leaf_restrictive_unconf.add(nc)
+
+        parts = _split_disjunctive_parts(clean)
+        if not parts:
+            return
+        # Check if parts form an enumeration of article alternatives where one part matched
+        part_toks_list = [_tokenize_content(p) for p in parts]
+        matched_parts = [
+            idx for idx, ptoks in enumerate(part_toks_list)
+            if ((ptoks - primary_id_tokens) & q_expanded_toks) and not (ptoks <= _QUAL_NEUTRAL_TOKENS)
+        ]
+        if not matched_parts:
+            matched_parts = [
+                idx for idx, ptoks in enumerate(part_toks_list)
+                if (ptoks & q_expanded_toks) and not (ptoks <= _QUAL_NEUTRAL_TOKENS)
+            ]
+        # If multiple disjunctive parts exist and at least one matched, inspect ONLY matched parts
+        # plus any pre-list modifier in part 0 (e.g., "ELECTRIC TABLE, DESK...").
+        # If no part matched (e.g. pure qualifier clause or unconfirmed specialized leaf), inspect part 0 / all non-alt tokens.
+        if len(parts) > 1 and matched_parts:
+            inspect_indices = sorted(set(matched_parts) | {0})
+        elif len(parts) > 1:
+            # Disjunctive list with no part matched: inspect shared/leading modifiers in part 0 only
+            inspect_indices = [0]
+        else:
+            inspect_indices = [0]
+
+        for idx in inspect_indices:
+            ptoks = part_toks_list[idx]
+            if is_leaf and (ptoks & primary_id_tokens):
+                leaf_has_head = True
+            for tok in sorted(ptoks):
+                if (
+                    tok in q_expanded_toks
+                    or tok in primary_id_tokens
+                    or tok in dynamic_mat_cues
+                    or tok in _QUAL_NEUTRAL_TOKENS
+                    or tok.isdigit()
+                    or len(tok) < 3
+                ):
+                    continue
+                # Skip tokens inside already-captured non-X compound
+                if any(tok in _tokenize_content(nc.replace("-", " ")) for nc in neg_compounds):
+                    continue
+                # In multi-part enumeration where part 0 wasn't the matched part, only flag pre-head modifiers of part 0
+                if len(parts) > 1 and matched_parts and idx == 0 and idx not in matched_parts:
+                    # Only treat tokens in part 0 that do NOT look like alternative sibling nouns
+                    # (Wait: if part 0 has >=2 tokens and only the trailing token is a noun-like sibling,
+                    # e.g., "ELECTRIC TABLE", keep leading modifier "electric").
+                    raw_p0 = [w for w in re.findall(r"\b[a-z0-9]{2,}\b", parts[0].lower()) if w not in _STOPWORDS]
+                    if len(raw_p0) < 2 or tok == _stem(raw_p0[-1]):
+                        continue
+                if tok not in seen_unconf:
+                    seen_unconf.add(tok)
+                    unconfirmed.append(tok)
+                    if is_leaf:
+                        leaf_restrictive_unconf.add(tok)
+
+    _inspect_clause(pos_sub6, is_leaf=False)
+    _inspect_clause(pos_item, is_leaf=True)
+
+    # Require at least 2 unconfirmed specialized leaf qualifiers (or an unconfirmed
+    # non-electric/role qualifier alongside a query subtype modifier) to demote a shared
+    # head noun all the way to RELATED_DIFFERENT_ARTICLE; single missing qualifiers remain
+    # flagged in `unconfirmed_qualifiers` (blocking SUPPORTED and triggering clarification).
+    specialized_subtype_mismatch = bool(
+        not leaf_clauses_are_qualifiers
+        and leaf_has_head
+        and len(leaf_restrictive_unconf) >= 2
+        and query_subtype_mods
+        and bool(query_subtype_mods - statutory_all_tokens)
+    )
+    return unconfirmed, specialized_subtype_mismatch
 
 
 def evaluate_candidate_evidence(
@@ -525,19 +759,51 @@ def evaluate_candidate_evidence(
     query_mat_fams = _detect_material_families(query_mat_tokens, f"{product_intent.finished_article} {query_mat_text}")
 
     material_matches: List[str] = []
+    statutory_material_matches: List[str] = []
+    metadata_material_matches: List[str] = []
     seen_mat_stems: Set[str] = set()
-    for tok in sorted(query_mat_tokens & profile.material_tokens):
+    seen_stat_mat_stems: Set[str] = set()
+    _synthetic_component_kw_re = re.compile(
+        r"\b(?:specialized\s+component\s+material|welding\s+tip|torch\s+body|mixer|regulators?|electrode|filament|circuit\s+board|connectors?|microprocessors?)\b",
+        re.IGNORECASE,
+    )
+    _machinery_hd4_no_stat_mat = (
+        not profile.statutory_material_families
+        and profile.chapter_code in {"84", "85", "87"}
+        and bool(re.search(r"\b(?:machinery|machines?|apparatus|appliances?|soldering|brazing|welding|tempering)\b", profile.heading_4digit_desc or "", re.IGNORECASE))
+    )
+    for tok in sorted(query_mat_tokens & profile.statutory_material_tokens):
+        if tok not in seen_stat_mat_stems:
+            seen_stat_mat_stems.add(tok)
+            statutory_material_matches.append(tok)
+    if query_mat_fams and profile.statutory_material_families:
+        for fam in sorted(query_mat_fams & profile.statutory_material_families):
+            if fam not in seen_stat_mat_stems:
+                seen_stat_mat_stems.add(fam)
+                statutory_material_matches.append(fam)
+
+    for tok in sorted(query_mat_tokens & (profile.statutory_material_tokens if _machinery_hd4_no_stat_mat else profile.material_tokens)):
         if tok not in seen_mat_stems:
             seen_mat_stems.add(tok)
             material_matches.append(tok)
+            if tok not in seen_stat_mat_stems:
+                metadata_material_matches.append(tok)
     for kw in profile.material_keywords:
-        if kw and kw in f"{head_low} {query_mat_text.lower()}":
+        if not kw or _synthetic_component_kw_re.search(kw) or _machinery_hd4_no_stat_mat:
+            continue
+        if profile.statutory_material_families:
+            kw_fams = _detect_material_families(_tokenize_content(kw), kw)
+            if kw_fams and not (kw_fams & profile.statutory_material_families):
+                continue
+        if kw in f"{head_low} {query_mat_text.lower()}":
             kw_stem = _stem(kw)
             if kw_stem not in seen_mat_stems:
                 seen_mat_stems.add(kw_stem)
                 material_matches.append(kw)
-    if not material_matches and query_mat_fams and profile.material_families:
-        for fam in sorted(query_mat_fams & profile.material_families):
+                if kw_stem not in seen_stat_mat_stems:
+                    metadata_material_matches.append(kw)
+    if not material_matches and query_mat_fams and profile.statutory_material_families:
+        for fam in sorted(query_mat_fams & profile.statutory_material_families):
             material_matches.append(fam)
 
     # 3. Chapter & heading compatibility (supporting evidence only, never standalone proof)
@@ -659,11 +925,15 @@ def evaluate_candidate_evidence(
     elif not query_mat_fams and profile.statutory_material_families:
         missing_attributes.append(f"material ({'/'.join(sorted(profile.statutory_material_families))})")
 
-    # Specific polymer sub-family check (when both query and leaf/sub6 name specific Ch 39 polymers)
+    # Specific polymer sub-family check (when both query and leaf/sub6/heading name specific Ch 39 polymers)
     q_poly_raw = f"{product_intent.finished_article or ''} {query_mat_text} {product_intent.raw_description or ''}".lower()
     c_poly_raw = f"{profile.subheading_6digit_desc or ''} {profile.tariff_item_desc or ''}".lower()
     q_polymers = {k for k, pat in _SPECIFIC_POLYMER_PATTERNS.items() if re.search(pat, q_poly_raw)}
     c_polymers = {k for k, pat in _SPECIFIC_POLYMER_PATTERNS.items() if re.search(pat, c_poly_raw)}
+    if not c_polymers and profile.heading_4digit_desc:
+        hd_poly_pos, _, _, _ = extract_statutory_exclusions(profile.heading_4digit_desc)
+        hd_poly_text = (hd_poly_pos or profile.heading_4digit_desc).lower()
+        c_polymers = {k for k, pat in _SPECIFIC_POLYMER_PATTERNS.items() if re.search(pat, hd_poly_text)}
     # Treat polyester vs pet consistently, and ignore generic cellulose when specific regenerated/acetate matches
     if q_polymers and c_polymers and not (q_polymers & c_polymers):
         # Allow cellulose_acetate vs cellulose compat only if cand doesn't name a distinct ester
@@ -737,6 +1007,26 @@ def evaluate_candidate_evidence(
         contradictions.append(
             f"Power-source contradiction: query specifies {sorted(q_pm)}, candidate specifies {sorted(c_pm)}"
         )
+
+    # Mutually-exclusive electrical vs non-electrical and LED vs non-LED functional scope checks
+    # Strip negative prefixes ("non-electrical", "non-electric", "other than electric") before checking positive "electric".
+    _q_pos_elec_txt = re.sub(r"\b(?:non[-\s]*electric(?:al)?|other\s+than\s+electric(?:al)?|not\s+electric(?:al)?)\b", " ", q_full_state)
+    _c_pos_elec_txt = re.sub(r"\b(?:non[-\s]*electric(?:al)?|other\s+than\s+electric(?:al)?|not\s+electric(?:al)?)\b", " ", cand_hier_low)
+    q_non_electric = bool(re.search(r"\bnon[-\s]*electric(?:al)?\b", q_full_state))
+    q_electric = bool(re.search(r"\belectric(?:al)?\b", _q_pos_elec_txt))
+    c_non_electric = bool(re.search(r"\bnon[-\s]*electric(?:al)?\b", cand_hier_low))
+    c_electric = bool(re.search(r"\belectric(?:al)?\b", _c_pos_elec_txt))
+    if q_electric and not q_non_electric and c_non_electric and not c_electric:
+        contradictions.append("Functional contradiction: query specifies electric/electrical, candidate specifies non-electrical")
+    elif q_non_electric and not q_electric and c_electric and not c_non_electric:
+        contradictions.append("Functional contradiction: query specifies non-electrical, candidate specifies electric/electrical")
+
+    _q_pos_led_txt = re.sub(r"\b(?:non[-\s]*led|not\s+led|other\s+than\s+led)\b", " ", q_full_state)
+    q_non_led = bool(re.search(r"\b(?:non[-\s]*led|not\s+led|other\s+than\s+led|incandescent|halogen|fluorescent)\b", q_full_state))
+    q_led = bool(re.search(r"\b(?:led|light[-\s]*emitting\s+diode)\b", _q_pos_led_txt))
+    c_solely_led = bool(re.search(r"\bsolely\s+with\s+light[-\s]*emitting\s+diode|\bsolely\s+with\s+led\b", cand_hier_low))
+    if q_non_led and not q_led and c_solely_led:
+        contradictions.append("Light-source contradiction: query specifies non-LED/conventional bulb, candidate requires solely LED light sources")
 
     # Statutory engine/propulsion type contradiction (spark-ignition/petrol vs compression-ignition/diesel,
     # and single IC propulsion vs dual IC + electric-motor hybrid "WITH BOTH ... AND ELECTRIC MOTOR")
@@ -935,6 +1225,38 @@ def evaluate_candidate_evidence(
     # Finished-article vs raw/semi-finished metal form guard using article_form_vocabulary families
     _vocab_containers, _vocab_raw_metals = _load_vocab_article_families()
     _q_article_cat = getattr(product_intent, "article_category", "finished_article")
+
+    # Guard: an elementary material conduit/shape/article (e.g. "copper pipe") without machinery/welding/torch cues
+    # must not match specialized functional machinery/apparatus headings (e.g. 8468 soldering/welding "hand-held blow pipes")
+    # when the heading itself does not match the query head noun and states no compatible statutory material.
+    _hd4_machinery_re = re.compile(
+        r"\b(?:machinery|machines?|apparatus|appliances?)\s+(?:for|of)\s+(?:soldering|brazing|welding|cutting|surface\s+tempering|cleaning|drying|spraying|mixing)\b",
+        re.IGNORECASE,
+    )
+    _hd4_pos_toks = _tokenize_content(profile.heading_4digit_desc or "")
+    _q_func_overlap = bool(
+        re.findall(
+            r"\b(?:solder(?:ing)?|braz(?:ing)?|weld(?:ing)?|blow(?:pipe)?|torch|cutting|temper(?:ing)?|gas[- ]operated|machinery|apparatus|cleaning|drying)\b",
+            f"{product_intent.raw_description or ''} {product_intent.function_use or ''}",
+            re.IGNORECASE,
+        )
+    )
+    if (
+        not role_mismatch
+        and not q_asks_parts
+        and profile.chapter_code in {"84", "85"}
+        and bool(query_mat_fams)
+        and not profile.statutory_material_families
+        and not material_matches
+        and not _q_func_overlap
+        and _hd4_machinery_re.search(profile.heading_4digit_desc or "")
+        and primary_id_tokens
+        and not (primary_id_tokens & _hd4_pos_toks)
+    ):
+        primary_article_matched = False
+        object_clause_mismatch = True
+        role_mismatch = "article_vs_machinery_or_accessory_object"
+
     if (
         not role_mismatch
         and not q_asks_parts
@@ -975,7 +1297,43 @@ def evaluate_candidate_evidence(
                 article_matches.append(sup_label)
 
     head_is_broad = bool(head_noun_tokens) and head_noun_tokens.issubset(_BROAD_SUPERORDINATES)
+
+    # 6. Generic statutory qualifier & 7-dimension alignment evaluation (shared head noun alone is insufficient)
+    query_all_toks = _tokenize_content(
+        f"{product_intent.raw_description or ''} {product_intent.finished_article or ''} "
+        f"{query_mat_text} {product_intent.processing_form or ''} {product_intent.product_form or ''} "
+        f"{product_intent.function_use or ''} {' '.join(product_intent.components_or_parts or [])} "
+        f"{' '.join(product_intent.alternative_names_and_aliases or [])}"
+    )
+    query_subtype_mods = {
+        _stem(w) for w in re.findall(r"\b[a-z0-9]{2,}\b", (product_intent.finished_article or "").lower())
+        if w not in _STOPWORDS
+    } - primary_id_tokens - dynamic_mat_cues - _DEMOGRAPHIC_TOKENS - {"new", "used", "type", "kind", "size", "made", "good", "goods"}
+    unconfirmed_qualifiers, specialized_subtype_mismatch = _evaluate_statutory_qualifiers(
+        product_intent=product_intent,
+        profile=profile,
+        primary_id_tokens=primary_id_tokens,
+        dynamic_mat_cues=dynamic_mat_cues,
+        query_all_toks=query_all_toks,
+        query_subtype_mods=query_subtype_mods,
+        statutory_all_tokens=statutory_all_tokens,
+        leaf_clauses_are_qualifiers=leaf_clauses_are_qualifiers,
+    )
+    if unconfirmed_qualifiers:
+        missing_attributes.append(f"statutory_qualifier ({', '.join(unconfirmed_qualifiers[:4])})")
+    if specialized_subtype_mismatch:
+        primary_article_matched = False
+
+    shared_product_words = sorted(effective_article_core & statutory_all_tokens)
     modifier_only_match = bool(article_matches) and not primary_article_matched and not superordinate_stat_match
+    is_residual_leaf_now = (profile.tariff_item_desc or "").strip().upper() in {"OTHER", "OTHERS"}
+    sub6_empty_or_other = not (profile.subheading_6digit_desc or "").strip() or (profile.subheading_6digit_desc or "").strip().upper() in {"OTHER", "OTHERS"}
+    residual_head_only_scope = bool(
+        is_residual_leaf_now
+        and (sub6_empty_or_other or (query_subtype_mods and bool(query_subtype_mods - statutory_all_tokens)))
+    )
+    if residual_head_only_scope:
+        missing_attributes.append("specific_subheading_or_tariff_item")
 
     has_article_query = bool(article_core_tokens)
     has_cand_article_vocab = bool(profile.article_tokens or profile.article_keywords or profile.consumer_synonyms)
@@ -992,6 +1350,7 @@ def evaluate_candidate_evidence(
         and not superordinate_stat_match
         and not generic_only_match
         and not role_mismatch
+        and not specialized_subtype_mismatch
         and (material_matches or not query_mat_fams)
         and not missing_attributes
         and relation_value == "SAME_PRODUCT"
@@ -999,25 +1358,27 @@ def evaluate_candidate_evidence(
         status = SUPPORTED
         compatibility_level = "DIRECT_COMPATIBILITY"
         propulsion_bonus = 0.05 if ((q_spark and c_spark and not c_diesel) or (q_diesel and c_diesel and not c_spark)) else 0.0
-        ev_score = min(1.0, 0.65 * cross_encoder_confidence + 0.25 + (0.10 if material_matches else 0.0) + propulsion_bonus)
-    elif not object_clause_mismatch and role_mismatch not in ("finished_article_vs_raw_form", "article_vs_machinery_or_accessory_object") and (
+        ev_score = min(1.0, 0.65 * cross_encoder_confidence + 0.25 + (0.10 if statutory_material_matches else 0.0) + propulsion_bonus)
+    elif not object_clause_mismatch and not specialized_subtype_mismatch and role_mismatch not in ("finished_article_vs_raw_form", "article_vs_machinery_or_accessory_object") and (
         (article_matches and (primary_article_matched or head_is_broad or relation_value in ("SAME_PRODUCT", "INSUFFICIENT_INFORMATION")))
         or (material_matches and not material_only_no_article and (primary_article_matched or not has_article_query))
     ):
         status = POSSIBLY_SUPPORTED
         compatibility_level = "PARTIAL_COMPATIBILITY"
-        ev_score = min(0.95, 0.60 * cross_encoder_confidence + (0.20 if primary_article_matched else 0.08) + (0.10 if material_matches else 0.0))
+        ev_score = min(0.95, 0.60 * cross_encoder_confidence + (0.20 if primary_article_matched else 0.08) + (0.10 if statutory_material_matches else 0.0))
         if superordinate_stat_match:
             ev_score = min(ev_score, 0.72)
         if modifier_only_match and not head_is_broad:
             ev_score = max(0.0, ev_score - 0.10)
         if generic_only_match:
             ev_score = max(0.0, ev_score - 0.15)
+        if unconfirmed_qualifiers:
+            ev_score = max(0.0, ev_score - min(0.12, 0.04 * len(unconfirmed_qualifiers)))
         if role_mismatch == "complete_article_vs_parts":
             ev_score = max(0.0, ev_score - 0.25)
         elif role_mismatch:
             ev_score = max(0.0, ev_score - 0.15)
-    elif modifier_only_match or material_only_no_article or object_clause_mismatch or role_mismatch in ("finished_article_vs_raw_form", "article_vs_machinery_or_accessory_object"):
+    elif modifier_only_match or material_only_no_article or object_clause_mismatch or specialized_subtype_mismatch or role_mismatch in ("finished_article_vs_raw_form", "article_vs_machinery_or_accessory_object"):
         status = INSUFFICIENT_EVIDENCE
         compatibility_level = "RELATED_DIFFERENT_ARTICLE"
         ev_score = max(0.0, 0.40 * cross_encoder_confidence)
@@ -1026,14 +1387,79 @@ def evaluate_candidate_evidence(
         compatibility_level = "INSUFFICIENT_EVIDENCE"
         ev_score = max(0.0, 0.50 * cross_encoder_confidence)
 
+    # Explicit 7-dimension alignment summary for Stage 3 transparency
+    if role_mismatch in ("complete_article_vs_parts", "parts_vs_complete_article"):
+        identity_alignment = "PARTS_MISMATCH"
+    elif q_asks_parts and primary_article_matched:
+        identity_alignment = "PARTS_MATCH"
+    elif specialized_subtype_mismatch or (modifier_only_match and shared_product_words):
+        identity_alignment = "HEAD_NOUN_ONLY"
+    elif superordinate_stat_match:
+        identity_alignment = "SUPERORDINATE_MATCH"
+    elif primary_article_matched and not unconfirmed_qualifiers:
+        identity_alignment = "DIRECT_ARTICLE_AND_MODIFIER"
+    elif primary_article_matched:
+        identity_alignment = "ENUMERATED_OR_PARTIAL_MATCH"
+    else:
+        identity_alignment = "MISMATCH"
+
+    if any("material" in c.lower() or "polymer" in c.lower() for c in contradictions):
+        material_alignment = "CONTRADICTED"
+    elif statutory_material_matches:
+        material_alignment = "MATCHED"
+    elif metadata_material_matches:
+        material_alignment = "METADATA_ONLY"
+    elif profile.statutory_material_families:
+        material_alignment = "UNSTATED_IN_QUERY"
+    else:
+        material_alignment = "NOT_APPLICABLE"
+
+    if any(k in c.lower() for c in contradictions for k in ("functional", "power-source", "propulsion", "light-source")):
+        functional_alignment = "CONTRADICTED"
+    elif unconfirmed_qualifiers:
+        functional_alignment = "UNSTATED_IN_QUERY"
+    elif profile.functional_tokens or c_electric or c_non_electric or c_solely_led or q_pm or q_spark or q_diesel:
+        functional_alignment = "MATCHED"
+    else:
+        functional_alignment = "NOT_APPLICABLE"
+
+    if any(k in c.lower() for c in contradictions for k in ("construction", "form", "process", "state", "attribute")):
+        physical_characteristics_alignment = "CONTRADICTED"
+    elif product_intent.processing_form or product_intent.product_form:
+        physical_characteristics_alignment = "MATCHED"
+    else:
+        physical_characteristics_alignment = "NOT_APPLICABLE"
+
+    if role_mismatch in ("household_storage_vs_conveyance_packing", "conveyance_packing_vs_household_storage"):
+        intended_use_alignment = "CONTRADICTED"
+    elif product_intent.function_use and profile.functional_tokens:
+        intended_use_alignment = "MATCHED"
+    elif profile.functional_tokens:
+        intended_use_alignment = "UNSTATED_IN_QUERY"
+    else:
+        intended_use_alignment = "NOT_APPLICABLE"
+
+    is_residual_leaf = (profile.tariff_item_desc or "").strip().upper() in {"OTHER", "OTHERS"}
+    if contradictions:
+        statutory_scope_alignment = "EXCLUDED_SCOPE"
+    elif is_residual_leaf:
+        statutory_scope_alignment = "RESIDUAL_SCOPE"
+    elif status == SUPPORTED:
+        statutory_scope_alignment = "DIRECT_SCOPE"
+    else:
+        statutory_scope_alignment = "CONDITIONAL_SCOPE"
+
     trace_parts = [
         f"compat={compatibility_level}",
         f"primary_head_match={primary_article_matched}",
+        f"identity={identity_alignment}",
         f"article_match={article_matches[:3] or 'none'}",
-        f"material_match={material_matches[:3] or 'none'}",
+        f"material_match={statutory_material_matches[:3] or material_matches[:3] or 'none'}",
         f"chapter_compat={chapter_compatible}",
         f"heading_compat={heading_compatible}",
     ]
+    if specialized_subtype_mismatch:
+        trace_parts.append("guard=shared_head_noun_subtype_mismatch")
     if modifier_only_match:
         trace_parts.append("guard=modifier_only_no_head_noun")
     if secondary_with_feature:
@@ -1044,6 +1470,8 @@ def evaluate_candidate_evidence(
         trace_parts.append("guard=material_only_no_article")
     if generic_only_match:
         trace_parts.append("penalty=generic_superordinate_only")
+    if unconfirmed_qualifiers:
+        trace_parts.append(f"unconfirmed_qualifiers={unconfirmed_qualifiers[:4]}")
     if role_mismatch:
         trace_parts.append(f"role_mismatch={role_mismatch}")
     if missing_attributes:
@@ -1058,6 +1486,7 @@ def evaluate_candidate_evidence(
         article_matches=article_matches[:6],
         statutory_article_matches=statutory_article_matches[:6],
         material_matches=material_matches[:6],
+        statutory_material_matches=statutory_material_matches[:6],
         chapter_compatible=chapter_compatible,
         heading_compatible=heading_compatible,
         role_mismatch=role_mismatch,
@@ -1074,6 +1503,14 @@ def evaluate_candidate_evidence(
             "explicit_exclusions": sorted(profile.explicit_exclusions)[:8],
             "contradictory_sibling_articles": sorted(profile.contradictory_sibling_articles)[:8],
         },
+        shared_product_words=shared_product_words[:8],
+        identity_alignment=identity_alignment,
+        intended_use_alignment=intended_use_alignment,
+        physical_characteristics_alignment=physical_characteristics_alignment,
+        material_alignment=material_alignment,
+        functional_alignment=functional_alignment,
+        statutory_scope_alignment=statutory_scope_alignment,
+        unconfirmed_statutory_qualifiers=unconfirmed_qualifiers[:8],
     )
 
 

@@ -19,7 +19,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-from src.ml.hierarchy_intelligence import get_hierarchy_intelligence
+from src.ml.hierarchy_intelligence import _MATERIAL_PREP_RE, get_hierarchy_intelligence
 from src.ml.relevance_classifier import (
     ClassifiedTariffCandidate,
     RelationLabel,
@@ -322,6 +322,9 @@ def analyze_sibling_distinctions(
     common_tokens = set.intersection(*cand_token_sets) if len(cand_token_sets) >= 2 else set()
     hi = get_hierarchy_intelligence()
 
+    cand_sub6s = {str(getattr(c.candidate, "hsn_code", "") or "")[:6] for c in competing if len(str(getattr(c.candidate, "hsn_code", "") or "")) >= 6}
+    multi_sub6 = len(cand_sub6s) > 1
+
     per_cand: List[Dict[str, Any]] = []
     any_specific_support = False
     for idx, c in enumerate(competing):
@@ -353,7 +356,13 @@ def analyze_sibling_distinctions(
             stat_tail = re.split(r"\s+-\s+", c.candidate.description)[-1]
             if stat_tail:
                 t8_eval = stat_tail
-        t8_tokens = _stat_tokens(t8_eval)
+        t8_raw_tokens = _stat_tokens(t8_eval)
+        if multi_sub6 and h4:
+            h4_toks = _stat_tokens(h4)
+            s6_toks = _stat_tokens(s6) if (s6 and s6.upper() not in {"OTHER", "OTHERS"}) else set()
+            t8_tokens = (t8_raw_tokens - h4_toks) | (s6_toks - h4_toks)
+        else:
+            t8_tokens = t8_raw_tokens
         t8_hit_ratio = len(t8_tokens & q_tokens) / max(len(t8_tokens), 1) if (t8_tokens and not is_residual) else 0.0
         has_unmatched_t8 = bool(t8_tokens - q_tokens) and (t8_hit_ratio == 0.0) and not is_residual
 
@@ -507,10 +516,14 @@ def identify_separating_attributes(
             "statutory_description": c.candidate.description,
         })
         h_analyses.append(ha)
-        stat_mat_hits = _stat_tokens(
-            f"{getattr(c.candidate, 'tariff_item_desc', '')} {getattr(c.candidate, 'subheading_6digit_desc', '')}"
-        ) & hi.corpus_material_tokens
-        mat_sets.append(_extract_material_tokens(c.candidate.material_keywords) | ha.statutory_materials | stat_mat_hits)
+        stat_sub = f"{getattr(c.candidate, 'tariff_item_desc', '')} {getattr(c.candidate, 'subheading_6digit_desc', '')}"
+        stat_mat_hits = _stat_tokens(stat_sub) & hi.corpus_material_tokens
+        prep_mat_hits: Set[str] = set()
+        for pm in _MATERIAL_PREP_RE.finditer(stat_sub.lower()):
+            p_toks = _stat_tokens(pm.group(1))
+            if 1 <= len(p_toks) <= 3:
+                prep_mat_hits |= {t for t in p_toks if t not in {"heading", "chapter", "kind", "other", "all"}}
+        mat_sets.append(_extract_material_tokens(c.candidate.material_keywords) | ha.statutory_materials | stat_mat_hits | prep_mat_hits)
 
     non_empty_mats = [m for m in mat_sets if m]
     if len(non_empty_mats) >= 2:
@@ -519,7 +532,7 @@ def identify_separating_attributes(
         diff_mats = sorted(
             m for m in (union_mats - common_mats) if m not in query_lower
         )
-        if diff_mats and (len(unique_chaps) > 1 or any(ha.statutory_materials for ha in h_analyses)):
+        if diff_mats and (len(unique_chaps) > 1 or any(ha.statutory_materials or non_empty_mats for ha in h_analyses)):
             separating.append("material")
             evidence["material"] = diff_mats[:6]
 

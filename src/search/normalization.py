@@ -122,15 +122,25 @@ class MasterHSNEnricher:
         self.config = self._load_config(self.config_path)
         sources = self.config.get("sources", {})
 
-        self.statutory_parquet_path = (
+        self.strict_master_copy_only = bool(self.config.get("strict_master_copy_only", False))
+
+        self.statutory_parquet_path: Optional[Path] = (
             Path(statutory_parquet_path)
             if statutory_parquet_path
-            else _resolve_path(self.base_dir, sources.get("primary_statutory_parquet"), self.base_dir / "data" / "tariff_master.parquet")
+            else (
+                _resolve_path(self.base_dir, sources.get("primary_statutory_parquet"), self.base_dir / "data" / "tariff_master.parquet")
+                if sources.get("primary_statutory_parquet") or not self.strict_master_copy_only
+                else None
+            )
         )
-        self.hierarchy_map_path = (
+        self.hierarchy_map_path: Optional[Path] = (
             Path(hierarchy_map_path)
             if hierarchy_map_path
-            else _resolve_path(self.base_dir, sources.get("hierarchy_map_parquet"), self.base_dir / "data" / "tariff_hierarchy_map.parquet")
+            else (
+                _resolve_path(self.base_dir, sources.get("hierarchy_map_parquet"), self.base_dir / "data" / "tariff_hierarchy_map.parquet")
+                if sources.get("hierarchy_map_parquet") or not self.strict_master_copy_only
+                else None
+            )
         )
         self.raw_parquet_path = _resolve_path(
             self.base_dir, sources.get("keyword_enrichment_parquet"), self.base_dir / "data" / "Master_copy_hsn.parquet"
@@ -140,15 +150,23 @@ class MasterHSNEnricher:
             if raw_excel_path
             else _resolve_path(self.base_dir, sources.get("keyword_enrichment_excel"), self.base_dir / "data" / "raw" / "Master_copy_hsn.xlsx")
         )
-        self.itc_json_path = (
+        self.itc_json_path: Optional[Path] = (
             Path(itc_json_path)
             if itc_json_path
-            else _resolve_path(self.base_dir, sources.get("itc_untruncated_json"), self.base_dir / "data" / "raw" / "itc_hs_codes.json")
+            else (
+                _resolve_path(self.base_dir, sources.get("itc_untruncated_json"), self.base_dir / "data" / "raw" / "itc_hs_codes.json")
+                if sources.get("itc_untruncated_json") or not self.strict_master_copy_only
+                else None
+            )
         )
-        self.gst_json_path = (
+        self.gst_json_path: Optional[Path] = (
             Path(gst_json_path)
             if gst_json_path
-            else _resolve_path(self.base_dir, sources.get("gst_rates_json"), self.base_dir / "data" / "raw" / "gst_rates.json")
+            else (
+                _resolve_path(self.base_dir, sources.get("gst_rates_json"), self.base_dir / "data" / "raw" / "gst_rates.json")
+                if sources.get("gst_rates_json") or not self.strict_master_copy_only
+                else None
+            )
         )
         self.legal_notes_path = (
             Path(legal_notes_path)
@@ -380,10 +398,10 @@ class MasterHSNEnricher:
     def _load_curated_keyword_map(self) -> Dict[str, Dict[str, str]]:
         """Loads curated descriptions + article/material keywords from Master_copy_hsn."""
         df_mc: Optional[pd.DataFrame] = None
-        if self.raw_parquet_path.exists():
+        if self.raw_path.exists():
+            df_mc = pd.read_excel(self.raw_path, dtype=str)
+        elif self.raw_parquet_path.exists():
             df_mc = pd.read_parquet(self.raw_parquet_path)
-        elif self.raw_path.exists():
-            df_mc = pd.read_excel(self.raw_path)
 
         out: Dict[str, Dict[str, str]] = {}
         if df_mc is None or df_mc.empty:
@@ -403,7 +421,7 @@ class MasterHSNEnricher:
 
     def _load_chapter_titles_from_hierarchy_map(self) -> Dict[str, str]:
         titles: Dict[str, str] = {}
-        if not self.hierarchy_map_path.exists():
+        if not self.hierarchy_map_path or not self.hierarchy_map_path.exists():
             return titles
         try:
             hm = pd.read_parquet(self.hierarchy_map_path, columns=["chapter", "search_text"])
@@ -419,8 +437,8 @@ class MasterHSNEnricher:
         return titles
 
     def process(self) -> pd.DataFrame:
-        itc_map = self._load_itc_map(self.itc_json_path)
-        gst_meta_map = self._load_gst_meta_map(self.gst_json_path)
+        itc_map = self._load_itc_map(self.itc_json_path) if self.itc_json_path else {}
+        gst_meta_map = self._load_gst_meta_map(self.gst_json_path) if self.gst_json_path else {}
         legal_notes_by_ch = self._load_legal_notes_by_chapter()
         curated_map = self._load_curated_keyword_map()
         hm_titles = self._load_chapter_titles_from_hierarchy_map()
@@ -429,13 +447,17 @@ class MasterHSNEnricher:
         for c, desc in itc_map.items():
             if _has_alnum(desc):
                 itc_by_4d.setdefault(c[:4], []).append(desc)
+        for c, meta in curated_map.items():
+            desc = meta.get("hsn_desc", "")
+            if len(str(c)) == 8 and len(desc) > 255 and _has_alnum(desc):
+                itc_by_4d.setdefault(str(c)[:4], []).append(desc)
 
         raw_records: List[Dict[str, Any]] = []
         seen_codes: Set[str] = set()
         duplicate_codes: Set[str] = set()
 
-        # 1. Primary 98-chapter statutory source (`tariff_master.parquet`)
-        if self.statutory_parquet_path.exists():
+        # 1. Primary statutory source (`tariff_master.parquet` if configured, else `Master_copy_hsn.xlsx` strictly)
+        if not self.strict_master_copy_only and self.statutory_parquet_path and self.statutory_parquet_path.exists():
             tm = pd.read_parquet(self.statutory_parquet_path)
             for _, r in tm.iterrows():
                 code = str(r.get("hsn_code") or "").strip()
@@ -456,7 +478,7 @@ class MasterHSNEnricher:
                     "from_itc_only": False,
                 })
         else:
-            # Fallback if parquet unavailable: load curated Master_copy_hsn
+            # Strict Master_copy_hsn mode: load strictly the curated Master_copy_hsn dataset
             for code, meta in curated_map.items():
                 raw_records.append({
                     "hsn_code": code,
@@ -470,20 +492,21 @@ class MasterHSNEnricher:
                 })
                 seen_codes.add(code)
 
-        # 2. Import additional authoritative 8-digit records from `itc_hs_codes.json` not in primary parquet
-        for code, desc in sorted(itc_map.items()):
-            if code not in seen_codes:
-                seen_codes.add(code)
-                raw_records.append({
-                    "hsn_code": code,
-                    "chapter_code": code[:2].zfill(2),
-                    "tm_desc": desc if _has_alnum(desc) else "",
-                    "effective_date": self.default_effective_date,
-                    "is_blocked_17_5": 0,
-                    "blocked_17_5_reason": "",
-                    "from_tm": False,
-                    "from_itc_only": True,
-                })
+        # 2. Import additional authoritative 8-digit records from `itc_hs_codes.json` when enabled
+        if not self.strict_master_copy_only:
+            for code, desc in sorted(itc_map.items()):
+                if code not in seen_codes:
+                    seen_codes.add(code)
+                    raw_records.append({
+                        "hsn_code": code,
+                        "chapter_code": code[:2].zfill(2),
+                        "tm_desc": desc if _has_alnum(desc) else "",
+                        "effective_date": self.default_effective_date,
+                        "is_blocked_17_5": 0,
+                        "blocked_17_5_reason": "",
+                        "from_tm": False,
+                        "from_itc_only": True,
+                    })
 
         # 3. Also ensure any code only in curated Master_copy_hsn is preserved
         for code, meta in curated_map.items():
@@ -510,7 +533,11 @@ class MasterHSNEnricher:
             cur = curated_map.get(c, {})
             base_desc = rec["tm_desc"]
             cur_desc = cur.get("hsn_desc", "")
-            provenance = "tariff_master.parquet" if rec["from_tm"] else "itc_hs_codes.json"
+            provenance = (
+                "tariff_master.parquet"
+                if rec["from_tm"]
+                else ("itc_hs_codes.json" if rec["from_itc_only"] else "Master_copy_hsn.xlsx")
+            )
 
             if c in curated_map and _has_alnum(cur_desc):
                 if len(base_desc) == 255 and len(cur_desc) != 255:

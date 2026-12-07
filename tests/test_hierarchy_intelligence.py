@@ -60,61 +60,91 @@ def test_statutory_exclusion_parsing_across_patterns():
 
 def test_master_derived_qualifying_leaf_and_sibling_separation_across_chapters():
     hi = get_hierarchy_intelligence()
-    # Master corpus derives broad qualifier & material vocabularies dynamically from all 97 chapters
-    assert len(hi.corpus_qualifier_tokens) >= 60
-    assert len(hi.corpus_material_tokens) >= 40
+    # Active 9-chapter master derives qualifier & material vocabularies dynamically (no legacy 97-ch assumptions)
+    assert len(hi.corpus_qualifier_tokens) >= 40
+    assert len(hi.corpus_material_tokens) >= 1
 
-    # Unrelated Chapter 09: qualifying leaf "In bulk packing" inherits "coffee" without contradicting heading
-    a_coffee = hi.analyze_record(hi._record_by_hsn["09012110"])
-    assert a_coffee.is_qualifying_only_leaf is True
-    assert "coffee" in a_coffee.inherited_parent_articles
-    assert "bulk" in a_coffee.sibling_distinguishing_tokens or "packing" in a_coffee.sibling_distinguishing_tokens
+    # Active Chapter 19: heading 1904 exclusion clause ("other than ... flour, groats, meal") parsed cleanly
+    a_cereal = hi.analyze_record(hi._record_by_hsn["19041010"])
+    assert {"flour", "groat", "meal"}.issubset(a_cereal.explicit_exclusions)
 
-    # Unrelated Chapter 03: fish fillets are explicitly excluded from fresh/chilled fish 03024400
-    a_fish = hi.analyze_record(hi._record_by_hsn["03024400"])
-    assert "mackerel" in a_fish.inherited_parent_articles
-    assert "fillet" in a_fish.explicit_exclusions
-    assert "anchovy" in a_fish.contradictory_sibling_articles
-    assert "tunas" in a_fish.contradictory_sibling_articles
+    # Active Chapter 39: 39011010 ("LINEAR LOW DENSITY POLYETHYLENE (LLDPE)") inherits parent polymer/ethylene scope
+    a_lldpe = hi.analyze_record(hi._record_by_hsn["39011010"])
+    assert a_lldpe.is_qualifying_only_leaf is True
+    assert "ethylene" in a_lldpe.inherited_parent_articles or "polymer" in a_lldpe.inherited_parent_articles
 
-    # Unrelated Chapter 73: multi-article heading 7318 keeps "nut" for 73181600 and isolates "bolt" as sibling-contradictory
+    # Active Chapter 73: multi-article heading 7318 keeps "nut" for 73181600 and isolates "bolt" as sibling-contradictory
     a_nut = hi.analyze_record(hi._record_by_hsn["73181600"])
     assert "nut" in a_nut.inherited_parent_articles
     assert "bolt" in a_nut.contradictory_sibling_articles
 
-    # Unrelated Chapter 84: 84111100 numeric thrust leaf is qualifying-only and inherits turbojet identity
+    # Active Chapter 84: 84111100 numeric thrust leaf is qualifying-only and inherits turbojet identity
     a_jet = hi.analyze_record(hi._record_by_hsn["84111100"])
     assert a_jet.is_qualifying_only_leaf is True
     assert a_jet.qualifying_reason in ("numeric_constraint_only", "syntactic_qualifier_clause")
     assert "turbo" in a_jet.inherited_parent_articles or "jet" in a_jet.inherited_parent_articles
 
+    # Active Chapter 84: 84713010 & 84713090 are untruncated and cleanly differentiated
+    r_pc = hi._record_by_hsn["84713010"]
+    r_oth = hi._record_by_hsn["84713090"]
+    assert len(r_pc["statutory_description"]) > 255
+    assert "PERSONAL COMPUTER" in r_pc["tariff_item_desc"].upper()
+    assert r_oth["tariff_item_desc"].strip().upper() == "OTHER"
+
 
 def test_unseen_products_across_unrelated_chapters_compatibility():
     hi = get_hierarchy_intelligence()
 
-    # 1. Unseen coffee product (Ch 09) -> qualifying leaf "A Grade" inherits coffee
-    pi_coffee = analyze_product_intent("unroasted arabica coffee in bulk packing")
-    prof_coffee = build_candidate_profile(hi._record_by_hsn["09011111"], None)
-    ev_coffee = evaluate_candidate_evidence(pi_coffee, prof_coffee, "SAME_PRODUCT", 0.85)
-    assert ev_coffee.primary_article_matched is True
-    assert ev_coffee.status in (SUPPORTED, POSSIBLY_SUPPORTED)
-    assert ev_coffee.hierarchy_intelligence["is_qualifying_only_leaf"] is True
+    # 1. Active Chapter 84 qualifying numeric leaf: 84111100 inherits turbojet identity
+    pi_jet = analyze_product_intent("turbojet aircraft engine 20 kN thrust")
+    prof_jet = build_candidate_profile(hi._record_by_hsn["84111100"], None)
+    ev_jet = evaluate_candidate_evidence(pi_jet, prof_jet, "SAME_PRODUCT", 0.85)
+    assert ev_jet.primary_article_matched is True
+    assert ev_jet.status in (SUPPORTED, POSSIBLY_SUPPORTED)
+    assert ev_jet.hierarchy_intelligence["is_qualifying_only_leaf"] is True
 
-    # 2. Unseen fish exclusion probe (Ch 03) -> "fish fillets" explicitly contradicted by 03024400 ("excluding fish fillets")
+    # 2. Synthetic exclusion probe via local MasterHierarchyIntelligence -> fresh mackerel fish fillets contradicted
+    fish_df = pd.DataFrame([
+        {
+            "hsn_code": "0302", "code_length": 4, "chapter_code": "03", "heading_4digit": "0302",
+            "heading_4digit_desc": "FISH, FRESH OR CHILLED, EXCLUDING FISH FILLETS AND OTHER FISH MEAT OF HEADING 0304",
+            "subheading_6digit": "0302", "subheading_6digit_desc": "", "tariff_item_desc": "",
+            "statutory_description": "FISH, FRESH OR CHILLED, EXCLUDING FISH FILLETS AND OTHER FISH MEAT OF HEADING 0304",
+            "material_keywords": "", "is_residual": False,
+        },
+        {
+            "hsn_code": "03024400", "code_length": 8, "chapter_code": "03", "heading_4digit": "0302",
+            "heading_4digit_desc": "FISH, FRESH OR CHILLED, EXCLUDING FISH FILLETS AND OTHER FISH MEAT OF HEADING 0304",
+            "subheading_6digit": "030244", "subheading_6digit_desc": "MACKEREL", "tariff_item_desc": "MACKEREL",
+            "statutory_description": "FISH, FRESH OR CHILLED, EXCLUDING FISH FILLETS AND OTHER FISH MEAT OF HEADING 0304 - MACKEREL",
+            "material_keywords": "", "is_residual": False,
+        },
+    ])
+    fish_rec = dict(MasterHierarchyIntelligence(df=fish_df)._record_by_hsn["03024400"])
     pi_fillet = analyze_product_intent("fresh mackerel fish fillets")
-    prof_fish = build_candidate_profile(hi._record_by_hsn["03024400"], None)
-    ev_fillet = evaluate_candidate_evidence(pi_fillet, prof_fish, "SAME_PRODUCT", 0.70)
+    ev_fillet = evaluate_candidate_evidence(pi_fillet, build_candidate_profile(fish_rec, None), "SAME_PRODUCT", 0.70)
     assert ev_fillet.status == CONTRADICTED
     assert ev_fillet.compatibility_level == "EXPLICIT_CONTRADICTION"
 
-    # 3. Unseen pharma probe (Ch 30) -> qualifying leaf "for retail sale containing penicillins" inherits medicaments
-    pi_med = analyze_product_intent("ampicillin medicaments in retail packing")
-    prof_med = build_candidate_profile(hi._record_by_hsn["30041020"], None)
-    ev_med = evaluate_candidate_evidence(pi_med, prof_med, "SAME_PRODUCT", 0.84)
-    assert ev_med.primary_article_matched is True
-    assert ev_med.status in (SUPPORTED, POSSIBLY_SUPPORTED)
+    # 3. Active Chapter 39 polymer distinction: Polypropylene resin contradicts PBS polyester (39079920) & polyacetals (39071000)
+    pi_pp = analyze_product_intent("Polypropylene resin pellets")
+    ev_pbs = evaluate_candidate_evidence(pi_pp, build_candidate_profile(hi._record_by_hsn["39079920"], None), "SAME_PRODUCT", 0.80)
+    ev_pom = evaluate_candidate_evidence(pi_pp, build_candidate_profile(hi._record_by_hsn["39071000"], None), "SAME_PRODUCT", 0.80)
+    assert ev_pbs.status == CONTRADICTED
+    assert ev_pom.status == CONTRADICTED
 
-    # 4. Unseen footwear material distinction (Ch 64, no material_keywords in parquet -> derived dynamically!)
+    # 4. Active Chapter 84 copper-pipe machinery protection: synthetic 'copper welding tip' in 84681000 must not support 'Copper pipe'
+    pi_cu_pipe = analyze_product_intent("Copper pipe")
+    ev_blowpipe = evaluate_candidate_evidence(
+        pi_cu_pipe,
+        build_candidate_profile(hi._record_by_hsn["84681000"], None),
+        "INSUFFICIENT_INFORMATION",
+        0.58,
+    )
+    assert ev_blowpipe.status != SUPPORTED and ev_blowpipe.status != POSSIBLY_SUPPORTED
+    assert "copper" not in [m.lower() for m in ev_blowpipe.material_matches]
+
+    # 5. Unseen footwear material distinction (Ch 64, no material_keywords in parquet -> derived dynamically!)
     c_leather = ClassifiedTariffCandidate(
         candidate=RerankedTariffCandidate(
             hsn_code="64031910",

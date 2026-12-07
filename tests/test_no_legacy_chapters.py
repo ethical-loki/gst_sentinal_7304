@@ -1,15 +1,18 @@
 """
 tests/test_no_legacy_chapters.py
 ================================
-Dynamic 97-Chapter Regression Guard.
-Verifies that the obsolete hardcoded 9-chapter schedule restriction
-(`VALID_SCHEDULE_CHAPTERS` and `OUT_OF_SCHEDULE` rejections for valid chapters)
-has been completely removed and that Stage 1 covers the full statutory master dynamically.
+9-Chapter Master_copy_hsn.xlsx Schedule Scope Guard.
+Verifies that Stage 1 dynamically derives the exact 9 active chapters from
+Master_copy_hsn.xlsx (19, 39, 61, 62, 73, 84, 85, 87, 94), handles active-chapter
+items cleanly, and rejects vague/unrecognized inputs without fabricating chapters.
 """
 
 import pytest
 import src.nlp.intent_extractor as intent_mod
 from src.nlp.intent_extractor import IntentExtractor, DeterministicLLMClient, LLMIntentOutput
+
+
+EXPECTED_MASTER_COPY_CHAPTERS = {"19", "39", "61", "62", "73", "84", "85", "87", "94"}
 
 
 @pytest.fixture(scope="module")
@@ -20,25 +23,24 @@ def extractor():
     return ext
 
 
-def test_no_hardcoded_nine_chapter_constant(extractor):
-    """Confirms VALID_SCHEDULE_CHAPTERS was removed and active schedule spans all 97 chapters dynamically."""
+def test_active_chapters_match_master_copy_hsn_nine_chapters(extractor):
+    """Confirms active schedule dynamically matches the 9 chapters of Master_copy_hsn.xlsx."""
     assert not hasattr(intent_mod, "VALID_SCHEDULE_CHAPTERS")
-    assert len(extractor.active_chapters) >= 97
+    assert extractor.active_chapters == EXPECTED_MASTER_COPY_CHAPTERS
 
 
 @pytest.mark.parametrize(
     "query",
     [
-        "fresh apples",
-        "leather shoes",
-        "gold coin",
-        "crude petroleum",
-        "coffee beans",
-        "pharmaceutical medicine",
+        "stainless steel water bottle",
+        "cotton t-shirt",
+        "plastic storage box",
+        "laptop computer",
+        "instant noodles",
     ],
 )
-def test_cross_chapter_goods_no_longer_rejected_as_out_of_schedule(extractor, query):
-    """Previously excluded 9-chapter items must be recognized dynamically under the full 97-chapter master."""
+def test_master_copy_nine_chapter_goods_are_recognized(extractor, query):
+    """Items within the 9 Master_copy_hsn.xlsx chapters must be recognized and grounded."""
     res = extractor.extract_intent(query, use_cache=False)
     assert res.outcome_type in {"SUCCESS", "AMBIGUOUS_MATERIAL"}
     assert len(res.grounded_search_terms) > 0
@@ -53,7 +55,7 @@ def test_unrecognized_vague_query_still_abstains_without_chapter(extractor):
 
 
 def test_dynamic_out_of_schedule_when_active_subset_excludes_commodity():
-    """Verifies dynamic OUT_OF_SCHEDULE detection via StatutoryMasterIndex when active chapters are a subset."""
+    """Verifies OUT_OF_SCHEDULE detection when active subset excludes a clear commodity."""
     ext = IntentExtractor.__new__(IntentExtractor)
     ext.master_path = "custom_subset"
     ext.active_chapters = {"39", "73"}

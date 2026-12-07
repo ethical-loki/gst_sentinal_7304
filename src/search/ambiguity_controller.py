@@ -150,6 +150,31 @@ class SmartAmbiguityController:
     def __init__(self, hybrid_engine: Optional[HybridHSNEngine] = None):
         self.engine = hybrid_engine or HybridHSNEngine.get_instance()
 
+    @staticmethod
+    def _row_to_search_candidate(r: Dict[str, Any]) -> SearchCandidate:
+        hcode = str(r.get("hsn_code") or "").strip()
+        rrf = float(r.get("rrf_score") or 0.0)
+        vec = float(r.get("vector_score") or 0.0)
+        proxy_score = min(0.84, max(0.30, 0.55 * vec + min(0.40, rrf * 8.0)))
+        return SearchCandidate(
+            hsn_code=hcode,
+            chapter_code=str(r.get("chapter_code") or hcode[:2]).zfill(2),
+            chapter_title=str(r.get("chapter_title") or ""),
+            heading_4digit=str(r.get("heading_4digit") or hcode[:4]),
+            heading_4digit_desc=str(r.get("heading_4digit_desc") or ""),
+            subheading_6digit=str(r.get("subheading_6digit") or hcode[:6]),
+            subheading_6digit_desc=str(r.get("subheading_6digit_desc") or ""),
+            tariff_item_desc=str(r.get("tariff_item_desc") or ""),
+            statutory_description=str(r.get("statutory_description") or ""),
+            consumer_synonyms=str(r.get("consumer_synonyms") or ""),
+            article_keywords=str(r.get("article_keywords") or ""),
+            material_keywords=str(r.get("material_keywords") or ""),
+            bm25_score=float(r.get("bm25_score") or 0.0),
+            vector_score=vec,
+            rrf_score=rrf,
+            final_score=proxy_score,
+        )
+
     def evaluate(
         self,
         user_query: str = "",
@@ -158,8 +183,22 @@ class SmartAmbiguityController:
         intent_material: Optional[str] = None
     ) -> AmbiguityEvaluationResult:
         q = (query or user_query or "").strip()
+        caller_supplied_candidates = candidates is not None
         if candidates is None:
-            candidates = self.engine.search(q, top_k=10)
+            candidates = list(self.engine.search(q, top_k=25))
+            if hasattr(self.engine, "retrieve_with_lineage"):
+                try:
+                    from src.nlp.stage1_chapter_analyzer import build_canonical_stage1_result
+                    s1 = build_canonical_stage1_result(q)
+                    lineage_rows = self.engine.retrieve_with_lineage(q, branch_k=25, stage1_result=s1)
+                    seen_hsn = {c.hsn_code for c in candidates}
+                    for r in lineage_rows:
+                        hcode = str(r.get("hsn_code") or "").strip()
+                        if hcode and hcode not in seen_hsn:
+                            seen_hsn.add(hcode)
+                            candidates.append(self._row_to_search_candidate(r))
+                except Exception:
+                    pass
 
         if not candidates:
             empty_report = DescriptiveReport(
@@ -242,7 +281,7 @@ class SmartAmbiguityController:
             pool_for_mat = subject_compat_candidates or candidates
 
             material_filtered_candidates = []
-            # Match material terms against chapter titles and candidate keywords
+            # Match material terms against chapter titles and candidate statutory/keyword metadata
             chap_title_matches = [
                 c for c in pool_for_mat
                 if bool(mat_tokens.intersection({w.rstrip("s") for w in tokenize(c.chapter_title)}))
@@ -251,7 +290,7 @@ class SmartAmbiguityController:
                 material_filtered_candidates = chap_title_matches
             else:
                 for c in pool_for_mat:
-                    cand_text = f"{c.chapter_title} {c.material_keywords} {c.article_keywords}".lower()
+                    cand_text = f"{c.chapter_title} {c.statutory_description} {c.material_keywords} {c.article_keywords}".lower()
                     cand_stems = {w.rstrip("s") for w in tokenize(cand_text)}
                     if bool(mat_tokens.intersection(cand_stems)):
                         material_filtered_candidates.append(c)
@@ -265,19 +304,84 @@ class SmartAmbiguityController:
                     top2 = candidates[1] if len(candidates) > 1 else None
                 else:
                     candidates = material_filtered_candidates
+            elif subject_compat_candidates:
+                candidates = subject_compat_candidates
+                top1 = candidates[0]
+                top2 = candidates[1] if len(candidates) > 1 else None
         else:
-            # Query did not state constituent material: check if competing candidates span multiple chapters
+            # Query did not state constituent material: check if subject-compatible candidates span multiple chapters
             query_content = {w.rstrip("s") for w in tokenize(q.lower()) if w not in STOPWORDS}
             if query_content:
                 multichap = []
                 seen_ch = set()
-                for c in candidates:
-                    if c.final_score >= 0.50:
-                        cand_art_stems = {w.rstrip("s") for w in tokenize(f"{c.article_keywords} {c.statutory_description}")}
-                        if cand_art_stems.intersection(query_content):
-                            if c.chapter_code not in seen_ch:
-                                seen_ch.add(c.chapter_code)
-                                multichap.append(c)
+                try:
+                    from src.nlp.product_intent_analyzer import analyze_product_intent
+                    from src.ml.candidate_evidence_evaluator import (
+                        CONTRADICTED,
+                        POSSIBLY_SUPPORTED,
+                        SUPPORTED,
+                        build_candidate_profile,
+                        evaluate_candidate_evidence,
+                    )
+                    pi_unmat = analyze_product_intent(q)
+                    missing_material = "material" in (pi_unmat.missing_critical_attributes or [])
+                except Exception:
+                    pi_unmat = None
+                    missing_material = False
+
+                if not caller_supplied_candidates and missing_material and pi_unmat is not None:
+                    search_pool = list(candidates)
+                    if hasattr(self.engine, "retrieve_with_lineage") and getattr(pi_unmat, "article_search_query", ""):
+                        try:
+                            from src.nlp.stage1_chapter_analyzer import build_canonical_stage1_result
+                            s1_unmat = build_canonical_stage1_result(q, product_intent=pi_unmat)
+                            extra_rows = self.engine.retrieve_with_lineage(
+                                pi_unmat.article_search_query, branch_k=30, stage1_result=s1_unmat
+                            )
+                            seen_hsn_u = {c.hsn_code for c in search_pool}
+                            for r in extra_rows:
+                                hcode = str(r.get("hsn_code") or "").strip()
+                                if hcode and hcode not in seen_hsn_u:
+                                    seen_hsn_u.add(hcode)
+                                    search_pool.append(self._row_to_search_candidate(r))
+                        except Exception:
+                            pass
+                    for c in search_pool:
+                        raw_rec = {
+                            "hsn_code": c.hsn_code,
+                            "chapter_code": c.chapter_code,
+                            "chapter_title": c.chapter_title,
+                            "heading_4digit_desc": c.heading_4digit_desc,
+                            "subheading_6digit_desc": c.subheading_6digit_desc,
+                            "tariff_item_desc": c.tariff_item_desc,
+                            "statutory_description": c.statutory_description,
+                            "article_keywords": c.article_keywords,
+                            "material_keywords": c.material_keywords,
+                            "consumer_synonyms": c.consumer_synonyms,
+                        }
+                        ev = evaluate_candidate_evidence(pi_unmat, build_candidate_profile(raw_rec, c), "INSUFFICIENT_INFORMATION", c.final_score)
+                        if (
+                            ev.status in (SUPPORTED, POSSIBLY_SUPPORTED)
+                            and ev.role_mismatch not in (
+                                "finished_article_vs_raw_form",
+                                "article_vs_machinery_or_accessory_object",
+                                "complete_article_vs_parts",
+                            )
+                            and (ev.primary_article_matched or "guard=superordinate_statutory_match" in ev.trace_summary)
+                            and c.chapter_code not in seen_ch
+                        ):
+                            seen_ch.add(c.chapter_code)
+                            multichap.append(c)
+                if len(seen_ch) <= 1:
+                    multichap = []
+                    seen_ch = set()
+                    for c in candidates:
+                        if c.final_score >= 0.50:
+                            cand_art_stems = {w.rstrip("s") for w in tokenize(f"{c.article_keywords} {c.statutory_description}")}
+                            if cand_art_stems.intersection(query_content):
+                                if c.chapter_code not in seen_ch:
+                                    seen_ch.add(c.chapter_code)
+                                    multichap.append(c)
                 if len(seen_ch) > 1:
                     candidates = multichap
                     competing_candidates = multichap

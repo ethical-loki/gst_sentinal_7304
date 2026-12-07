@@ -616,11 +616,12 @@ class MultiCandidateEngine:
     def classify_adaptive(
         self,
         description: str,
-        confirmed_attributes: Optional[Dict[str, str]] = None,
+        confirmed_attributes: Optional[Dict[str, Any]] = None,
         page: int = 1,
         page_size: Optional[int] = 20,
         exhaustive: bool = False,
         stage1_result: Optional[Dict[str, Any]] = None,
+        clarification_state: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
         Executes adaptive multi-candidate discovery, grouping, difference analysis,
@@ -632,10 +633,34 @@ class MultiCandidateEngine:
         orig = (description or "").strip()
         if not orig and isinstance(stage1_result, dict):
             orig = str(stage1_result.get("original_description") or stage1_result.get("primary_commercial_article") or "").strip()
-        confirmed = dict(confirmed_attributes or {})
+
+        cstate = dict(clarification_state or {})
+        unknown_attrs: List[str] = list(dict.fromkeys(
+            str(a).strip() for a in (cstate.get("unknown_attributes") or []) if str(a).strip()
+        ))
+        evidence_history: List[Dict[str, Any]] = list(cstate.get("evidence_history") or [])
+        clarification_round = int(cstate.get("round") or 0)
+        preserved_orig_pool: List[Dict[str, Any]] = list(cstate.get("original_stage2_candidate_pool") or [])
+        preserved_orig_s1: Optional[Dict[str, Any]] = cstate.get("original_stage1_attributes")
+
+        confirmed: Dict[str, Any] = dict(confirmed_attributes or {})
+        # Filter out unknown markers so "I don't know" never pollutes the effective search query
+        clar_tokens_parts: List[str] = []
+        for k, v in confirmed.items():
+            if k.lower().strip() in {u.lower() for u in unknown_attrs}:
+                continue
+            if isinstance(v, list):
+                vals = [str(x).strip() for x in v if str(x).strip()]
+                if vals:
+                    clar_tokens_parts.append(" ".join(vals))
+            elif v is not None:
+                vs = str(v).strip()
+                if vs and vs.lower() not in {"i don't know", "i dont know", "don't know", "unknown"}:
+                    clar_tokens_parts.append(vs)
+
         effective_query = (
-            f"{orig} {' '.join(str(v).strip() for v in confirmed.values() if str(v).strip())}".strip()
-            if confirmed
+            f"{orig} {' '.join(clar_tokens_parts)}".strip()
+            if clar_tokens_parts
             else orig
         )
         # Safely append standard chemical/engineering acronym expansions (from Layer 1 map) so
@@ -693,13 +718,69 @@ class MultiCandidateEngine:
                 relationship_graph=list(pi_dict.get("relationship_graph") or []),
                 field_confidences=dict(pi_dict.get("field_confidences") or {}),
                 stage2_search_representation=dict(stage1_result.get("stage2_search_representation") or pi_dict.get("stage2_search_representation") or {}),
+                product_name_input=str(pi_dict.get("product_name_input") or stage1_result.get("product_name_received") or ""),
+                product_description_input=str(pi_dict.get("product_description_input") or stage1_result.get("product_description_received") or ""),
+                consolidated_identity=str(pi_dict.get("consolidated_identity") or stage1_result.get("consolidated_product_identity") or ""),
+                enclosure_materials=list(pi_dict.get("enclosure_materials") or []),
+                technical_attributes=list(pi_dict.get("technical_attributes") or stage1_result.get("physical_and_technical_attributes") or []),
+                conflict_flags=list(pi_dict.get("conflict_flags") or stage1_result.get("input_conflicts") or []),
             )
+        elif clar_tokens_parts and orig:
+            base_intent = analyze_product_intent(orig)
+            clar_only = " ".join(clar_tokens_parts)
+            merged_intent = analyze_product_intent(effective_query)
+            # Keep the primary article & syntactic head noun anchored on the original description
+            # so trailing clarification values (e.g., "non-insulated", "packaging") never replace the head noun.
+            if base_intent.product_head_noun:
+                merged_intent.finished_article = base_intent.finished_article
+                merged_intent.product_head_noun = base_intent.product_head_noun
+                merged_intent.article_category = base_intent.article_category
+                for alias in base_intent.alternative_names_and_aliases:
+                    if alias not in merged_intent.alternative_names_and_aliases:
+                        merged_intent.alternative_names_and_aliases.append(alias)
+            for mat in base_intent.constituent_materials:
+                if mat not in merged_intent.constituent_materials:
+                    merged_intent.constituent_materials.append(mat)
+            # Apply explicit intended_use / function clarification cleanly over inferred defaults
+            explicit_use_vals = [
+                (" ".join(v) if isinstance(v, list) else str(v)).strip()
+                for k, v in confirmed.items()
+                if any(tok in k.lower() for tok in ("use", "application", "purpose", "function"))
+                and ((" ".join(v) if isinstance(v, list) else str(v)).strip())
+            ]
+            if explicit_use_vals:
+                merged_intent.function_use = "; ".join(explicit_use_vals)
+            # Drop missing attributes that were explicitly answered in `confirmed`
+            conf_text_low = (" ".join(f"{k} {v}" for k, v in confirmed.items())).lower()
+            merged_intent.missing_critical_attributes = [
+                m for m in merged_intent.missing_critical_attributes
+                if not any(part in conf_text_low for part in re.findall(r"[a-z]{4,}", m.lower()))
+            ]
+            if clar_only and merged_intent.raw_description == orig:
+                merged_intent.raw_description = effective_query
+            product_intent = merged_intent
         else:
-            product_intent = analyze_product_intent(effective_query)
+            base_intent = analyze_product_intent(orig) if orig else analyze_product_intent(effective_query)
+            product_intent = base_intent if orig == effective_query else analyze_product_intent(effective_query)
         stage1_intent_ms = round((time.perf_counter() - t_s1) * 1000.0, 2)
 
+        if preserved_orig_s1 is None:
+            orig_intent_snap = base_intent if "base_intent" in locals() else product_intent
+            preserved_orig_s1 = {
+                "original_description": orig,
+                "finished_article": orig_intent_snap.finished_article,
+                "product_head_noun": orig_intent_snap.product_head_noun,
+                "constituent_materials": list(orig_intent_snap.constituent_materials),
+                "processing_form": orig_intent_snap.processing_form,
+                "product_form": orig_intent_snap.product_form,
+                "function_use": orig_intent_snap.function_use,
+                "components_or_parts": list(orig_intent_snap.components_or_parts),
+                "packaging_or_presentation": orig_intent_snap.packaging_or_presentation,
+                "missing_critical_attributes": list(orig_intent_snap.missing_critical_attributes),
+            }
+
         effective_stage1 = stage1_result
-        if effective_stage1 is None:
+        if effective_stage1 is None or clar_tokens_parts:
             from src.nlp.stage1_chapter_analyzer import build_canonical_stage1_result
             effective_stage1 = build_canonical_stage1_result(
                 effective_query,
@@ -709,6 +790,46 @@ class MultiCandidateEngine:
         # 1. Adaptive Discovery (dynamic expansion, guided by Stage 1)
         disc = self.discoverer.discover(effective_query, exhaustive=exhaustive, stage1_result=effective_stage1)
         consolidated = consolidate_duplicate_records(disc.qualifying_classified)
+
+        # Preserve original Stage 2 candidate pool across clarification rounds and re-score any
+        # original pool members omitted from round-N retrieval so they can be verified/contradicted.
+        if preserved_orig_pool:
+            present_hsns = {c.candidate.hsn_code for c in consolidated}
+            missing_orig_rows: List[Dict[str, Any]] = []
+            for p_rec in preserved_orig_pool:
+                p_hsn = str(p_rec.get("hsn_code") or "").strip()
+                if not p_hsn or p_hsn in present_hsns:
+                    continue
+                present_hsns.add(p_hsn)
+                raw_rec = dict(disc.raw_records_by_id.get(p_hsn) or p_rec)
+                raw_rec.setdefault("source_record_id", f"hsn_{p_hsn}")
+                raw_rec.setdefault("retrieval_source", p_rec.get("retrieval_source") or "preserved_stage2_pool")
+                missing_orig_rows.append(raw_rec)
+                disc.raw_records_by_id[p_hsn] = raw_rec
+            if missing_orig_rows:
+                re_scored = self.classifier.classify(effective_query, missing_orig_rows)
+                consolidated.extend(re_scored)
+                consolidated = consolidate_duplicate_records(consolidated)
+
+        # Snapshot original Stage 2 candidate pool on Round 0 (before contradiction filtering)
+        if not preserved_orig_pool:
+            for c_orig in consolidated:
+                h_orig = c_orig.candidate.hsn_code
+                r_orig = disc.raw_records_by_id.get(h_orig, {})
+                preserved_orig_pool.append({
+                    "hsn_code": h_orig,
+                    "chapter_code": c_orig.candidate.chapter_code,
+                    "chapter_title": r_orig.get("chapter_title") or getattr(c_orig.candidate, "chapter_title", ""),
+                    "heading_4digit_desc": r_orig.get("heading_4digit_desc") or getattr(c_orig.candidate, "heading_4digit_desc", ""),
+                    "subheading_6digit_desc": r_orig.get("subheading_6digit_desc") or getattr(c_orig.candidate, "subheading_6digit_desc", ""),
+                    "tariff_item_desc": r_orig.get("tariff_item_desc") or getattr(c_orig.candidate, "tariff_item_desc", ""),
+                    "statutory_description": r_orig.get("statutory_description") or c_orig.candidate.description,
+                    "article_keywords": r_orig.get("article_keywords") or getattr(c_orig.candidate, "article_keywords", ""),
+                    "material_keywords": r_orig.get("material_keywords") or getattr(c_orig.candidate, "material_keywords", ""),
+                    "consumer_synonyms": r_orig.get("consumer_synonyms") or "",
+                    "retrieval_source": r_orig.get("retrieval_source") or "hybrid",
+                    "code_length": r_orig.get("code_length") or len(h_orig),
+                })
 
         # Dataset-driven evidence evaluation (uses enriched_master_hsn.parquet fields)
         t_ev0 = time.perf_counter()
@@ -1102,8 +1223,13 @@ class MultiCandidateEngine:
         )
         sep_attrs: List[str] = []
         attr_ev: Dict[str, List[str]] = {}
+        customer_evidence_ctx = {
+            "confirmed_attributes": confirmed,
+            "unknown_attributes": unknown_attrs,
+            "evidence_history": evidence_history,
+        }
         if len(focus_pool) >= 2:
-            # Diversify across headings for difference analysis while keeping full pool intact
+            # Diversify across headings/subheadings for difference analysis while keeping full pool intact
             seen_h4 = set()
             div_focus: List[ClassifiedTariffCandidate] = []
             for c in focus_pool:
@@ -1112,9 +1238,33 @@ class MultiCandidateEngine:
                     seen_h4.add(h4)
                     div_focus.append(c)
             if len(div_focus) < 2:
-                div_focus = list(focus_pool[:6])
+                div_focus = list(focus_pool[:8])
             sep_attrs, attr_ev = identify_separating_attributes(div_focus, effective_query)
-            questions = build_targeted_clarifications(effective_query, div_focus, sep_attrs, attr_ev)
+
+            from src.ml.stage3_clarification_engine import generate_dynamic_clarification_questions
+            from src.ml.stage3_statutory_verifier import evaluate_statutory_notes
+
+            lead_ch_pre = (same_leaves[0].candidate.chapter_code if same_leaves else focus_pool[0].candidate.chapter_code)
+            note_eval_pre = evaluate_statutory_notes(lead_ch_pre, product_intent) if lead_ch_pre else {}
+            questions = generate_dynamic_clarification_questions(
+                original_description=orig,
+                product_intent=product_intent,
+                competing_candidates=(supported_or_poss_leaves[:12] if len(supported_or_poss_leaves) > len(focus_pool) else focus_pool[:12]),
+                evidence_by_hsn=evidence_by_hsn,
+                raw_records_by_id=disc.raw_records_by_id,
+                note_evaluation=note_eval_pre,
+                customer_evidence=customer_evidence_ctx,
+            )
+            if not questions and len(leaf_pool_for_focus) >= 2 and leaf_pool_for_focus != focus_pool:
+                questions = generate_dynamic_clarification_questions(
+                    original_description=orig,
+                    product_intent=product_intent,
+                    competing_candidates=leaf_pool_for_focus[:12],
+                    evidence_by_hsn=evidence_by_hsn,
+                    raw_records_by_id=disc.raw_records_by_id,
+                    note_evaluation=note_eval_pre,
+                    customer_evidence=customer_evidence_ctx,
+                )
         else:
             questions = []
         diff_ms = round((time.perf_counter() - t_diff0) * 1000.0, 2)
@@ -1610,25 +1760,24 @@ class MultiCandidateEngine:
                     prediction_level = "CHAPTER_2DIGIT"
                     predicted_hsn = final_chapter
 
-        # Ensure every clarification-required decision surfaces a concrete, distinguishing question
+        # Ensure every clarification-required decision surfaces a dynamic question ONLY when
+        # distinguishing statutory clauses remain unanswered/non-unknown; otherwise abstain cleanly.
         if requires_clarification and not questions and len(qualifying_ordered) >= 2:
-            opt_labels: List[str] = []
-            for c in qualifying_ordered[:3]:
-                clause = str(getattr(c.candidate, "tariff_item_desc", "") or c.candidate.description or "").strip()
-                sub6 = str(getattr(c.candidate, "subheading_6digit_desc", "") or "").strip()
-                label = f"{sub6} -> {clause}" if (sub6 and clause and sub6.upper() not in clause.upper()) else (clause or sub6)
-                if label and label not in opt_labels:
-                    opt_labels.append(label[:70])
-            if opt_labels:
-                questions = [{
-                    "attribute": sep_attrs[0] if sep_attrs else "statutory_variant",
-                    "question": (
-                        f"Which statutory tariff category matches '{orig}': "
-                        + " vs ".join(f"'{o}'" for o in opt_labels[:3])
-                        + "?"
-                    ),
-                    "options": opt_labels[:4],
-                }]
+            from src.ml.stage3_clarification_engine import generate_dynamic_clarification_questions
+            from src.ml.stage3_statutory_verifier import evaluate_statutory_notes
+            lead_ch_fb = qualifying_ordered[0].candidate.chapter_code
+            note_eval_fb = evaluate_statutory_notes(lead_ch_fb, product_intent) if lead_ch_fb else {}
+            questions = generate_dynamic_clarification_questions(
+                original_description=orig,
+                product_intent=product_intent,
+                competing_candidates=qualifying_ordered[:10],
+                evidence_by_hsn=evidence_by_hsn,
+                raw_records_by_id=disc.raw_records_by_id,
+                note_evaluation=note_eval_fb,
+                customer_evidence=customer_evidence_ctx,
+            )
+            if not questions:
+                requires_clarification = False
 
         # 6. Build full non-truncated candidate records with lineage & explanations
         all_formatted: List[Dict[str, Any]] = []
@@ -1735,7 +1884,37 @@ class MultiCandidateEngine:
             if ch and slots > 0 and ch not in chapter_allocations:
                 chapter_allocations[ch] = slots
 
+        from src.ml.stage3_clarification_engine import compute_candidate_reevaluation_diff
         from src.ml.stage3_statutory_verifier import build_stage3_final_decision
+
+        evidence_provenance = {
+            "original_description": orig,
+            "original_stage1_attributes": preserved_orig_s1,
+            "customer_supplied_evidence": evidence_history,
+            "confirmed_attributes": confirmed,
+            "unknown_attributes": unknown_attrs,
+            "clarification_round": clarification_round,
+        }
+        evidence_re_evaluation = (
+            compute_candidate_reevaluation_diff(
+                original_pool=preserved_orig_pool,
+                new_evidence_by_hsn=evidence_by_hsn,
+                contradicted_reasons=contradicted_reasons,
+                raw_records_by_id=disc.raw_records_by_id,
+            )
+            if preserved_orig_pool
+            else {}
+        )
+        next_clarification_state = {
+            "round": clarification_round,
+            "original_description": orig,
+            "original_stage1_attributes": preserved_orig_s1,
+            "original_stage2_candidate_pool": preserved_orig_pool,
+            "confirmed_attributes": confirmed,
+            "unknown_attributes": unknown_attrs,
+            "evidence_history": evidence_history,
+        }
+
         hierarchy_confs = {
             "chapter": chap_conf,
             "heading": heading_conf,
@@ -1761,12 +1940,25 @@ class MultiCandidateEngine:
             dist_analysis=dist_analysis,
             questions=questions,
             contradicted_reasons=contradicted_reasons,
+            customer_evidence=customer_evidence_ctx,
+            evidence_provenance=evidence_provenance,
+            evidence_re_evaluation=evidence_re_evaluation,
+            clarification_round=clarification_round,
+        )
+        effective_clar_questions = stage3_decision.get("clarification_questions") or []
+        effective_requires_clar = bool(
+            requires_clarification
+            and stage3_decision.get("decision_outcome") == "CUSTOMER_CLARIFICATION_REQUIRED"
+            and effective_clar_questions
         )
 
         return {
             "input_description": orig,
             "effective_query": effective_query,
             "confirmed_attributes": confirmed,
+            "clarification_state": next_clarification_state,
+            "evidence_provenance": evidence_provenance,
+            "evidence_re_evaluation": evidence_re_evaluation,
             "product_intent": product_intent.to_dict(),
             "stage1_handoff": {
                 "received_stage1": isinstance(stage1_result, dict),
@@ -1785,7 +1977,7 @@ class MultiCandidateEngine:
             "prediction_mode": prediction_mode,
             "prediction_level": stage3_decision.get("prediction_level", prediction_level),
             "predicted_hsn": stage3_decision.get("predicted_hsn", predicted_hsn),
-            "final_hsn": final_hsn,
+            "final_hsn": stage3_decision.get("final_hsn", final_hsn),
             "final_subheading": stage3_decision.get("final_subheading", final_subheading),
             "final_heading": stage3_decision.get("final_heading", final_heading),
             "final_chapter": stage3_decision.get("final_chapter", final_chapter),
@@ -1846,10 +2038,11 @@ class MultiCandidateEngine:
             "all_candidates_count": len(all_formatted),
             "candidate_groups": groups,
             "clarification": {
-                "required": requires_clarification,
-                "reason": clarification_reason,
+                "required": effective_requires_clar,
+                "reason": stage3_decision.get("decision_reason") or clarification_reason,
                 "separating_attributes": sep_attrs,
-                "questions": stage3_decision.get("clarification_questions") or questions,
+                "round": clarification_round,
+                "questions": effective_clar_questions,
             },
             "active_vs_statutory": {
                 "is_out_of_schedule": comp.is_out_of_schedule,
@@ -1881,24 +2074,74 @@ class MultiCandidateEngine:
     def clarify_and_refine(
         self,
         original_description: str,
-        previous_confirmed: Optional[Dict[str, str]],
-        new_answers: Dict[str, str],
+        previous_confirmed: Optional[Dict[str, Any]],
+        new_answers: Dict[str, Any],
         page: int = 1,
         page_size: Optional[int] = 20,
+        clarification_state: Optional[Dict[str, Any]] = None,
+        stage1_result: Optional[Dict[str, Any]] = None,
+        required_attributes: Optional[Sequence[str]] = None,
     ) -> Dict[str, Any]:
         """
-        Progressive clarification: preserves `original_description`, merges confirmed
-        user answers, re-evaluates/expands candidates, and recalculates rankings.
+        Progressive multi-round clarification:
+          1. Validates customer answers (single-select, multi-select, free-text, Other, I don't know).
+          2. Preserves original description, Stage 1 attributes, and original Stage 2 candidate pool.
+          3. Distinguishes original evidence from customer-supplied evidence.
+          4. Re-evaluates all preserved + newly discovered candidates and re-runs Stage 3 verification.
         """
-        merged = dict(previous_confirmed or {})
-        for k, v in (new_answers or {}).items():
-            if v is not None and str(v).strip():
-                merged[str(k)] = str(v).strip()
+        from src.ml.stage3_clarification_engine import validate_and_normalize_clarification_answers
+
+        cstate = dict(clarification_state or {})
+        prev_round = int(cstate.get("round") or 0)
+        next_round = prev_round + 1
+        prev_conf = dict(cstate.get("confirmed_attributes") or previous_confirmed or {})
+        prev_unknown = list(cstate.get("unknown_attributes") or [])
+        prev_history = list(cstate.get("evidence_history") or [])
+
+        # If caller supplied only previous_confirmed without new_answers (e.g. legacy API callers),
+        # validate against prev_conf as round answers so both interfaces work seamlessly.
+        answers_to_validate = new_answers if new_answers else ({k: v for k, v in prev_conf.items()} if prev_conf else {})
+        base_prev_conf = prev_conf if new_answers else {}
+
+        validation = validate_and_normalize_clarification_answers(
+            new_answers=answers_to_validate,
+            previous_confirmed=base_prev_conf,
+            previous_unknown=prev_unknown,
+            previous_history=prev_history,
+            required_attributes=required_attributes,
+            round_number=next_round,
+        )
+        if not validation["valid"]:
+            raise ValueError("; ".join(validation["errors"]))
+
+        orig_pool = list(cstate.get("original_stage2_candidate_pool") or [])
+        if not orig_pool and original_description and hasattr(self.hybrid_engine, "retrieve_with_lineage"):
+            try:
+                seed_rows = self.hybrid_engine.retrieve_with_lineage(original_description, branch_k=30)
+                for sr in (seed_rows or []):
+                    h_s = str(sr.get("hsn_code") or "").strip()
+                    if h_s:
+                        orig_pool.append(dict(sr))
+            except Exception:
+                pass
+
+        next_state = {
+            "round": next_round,
+            "original_description": original_description,
+            "original_stage1_attributes": cstate.get("original_stage1_attributes"),
+            "original_stage2_candidate_pool": orig_pool,
+            "confirmed_attributes": validation["confirmed_attributes"],
+            "unknown_attributes": validation["unknown_attributes"],
+            "evidence_history": validation["evidence_history"],
+        }
+
         return self.classify_adaptive(
             description=original_description,
-            confirmed_attributes=merged,
+            confirmed_attributes=validation["confirmed_attributes"],
             page=page,
             page_size=page_size,
+            stage1_result=stage1_result,
+            clarification_state=next_state,
         )
 
     def record_feedback(

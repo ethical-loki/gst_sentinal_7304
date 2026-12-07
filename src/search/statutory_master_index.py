@@ -98,8 +98,6 @@ class StatutoryMasterIndex:
         self.active_parquet = Path(active_parquet)
         self.meta_dir = Path(meta_dir)
 
-        if not self.statutory_parquet.exists():
-            raise FileNotFoundError(f"Statutory master missing: {self.statutory_parquet}")
         if not self.active_parquet.exists():
             raise FileNotFoundError(f"Active master missing: {self.active_parquet}")
 
@@ -109,7 +107,19 @@ class StatutoryMasterIndex:
             str(ch).strip().zfill(2) for ch in active_df["chapter_code"].dropna().unique()
         }
 
-        # Load complete 98-chapter statutory master
+        if not self.statutory_parquet.exists():
+            self.df = pd.DataFrame()
+            self.records = []
+            self.bm25 = None
+            self.all_chapters: Set[str] = set(self.active_chapters)
+            self._save_coverage_metadata()
+            logger.info(
+                f"[StatutoryMasterIndex] External statutory master absent ({self.statutory_parquet}); "
+                f"OUT_OF_SCHEDULE external lookup disabled ({len(self.active_chapters)} active chapters)."
+            )
+            return
+
+        # Load complete statutory master when present
         self.df = pd.read_parquet(self.statutory_parquet)
         self.df["chapter_clean"] = self.df["chapter"].astype(str).str.strip().str.zfill(2)
         self.df["hsn_clean"] = self.df["hsn_code"].astype(str).str.strip()
@@ -122,8 +132,8 @@ class StatutoryMasterIndex:
             )
             for r in self.records
         ]
-        self.bm25 = BM25Okapi(corpus)
-        self.all_chapters: Set[str] = set(self.df["chapter_clean"].unique())
+        self.bm25 = BM25Okapi(corpus) if any(corpus) else None
+        self.all_chapters = set(self.df["chapter_clean"].unique())
 
         self._save_coverage_metadata()
         logger.info(
@@ -143,6 +153,8 @@ class StatutoryMasterIndex:
             json.dump(meta, f, indent=2)
 
     def search_statutory(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
+        if self.bm25 is None or not self.records:
+            return []
         tokens = _tokenize(query)
         if not tokens:
             return []

@@ -2525,36 +2525,50 @@
                         <div
                             style="background:rgba(9,14,26,0.9); border:1px solid rgba(99,102,241,0.35); border-radius:12px; padding:18px 20px; margin-bottom:20px;">
                             <div
-                                style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-                                <label for="stepProductInput"
+                                style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                                <span
                                     style="font-size:0.86rem; font-weight:700; color:#cbd5e1; display:flex; align-items:center; gap:8px;">
-                                    <span>📦 Commercial Product Description (Free-Text Input):</span>
+                                    <span>📦 Commercial Product Classification Inputs:</span>
                                     <span style="font-size:0.72rem; color:#818cf8; font-weight:500;">Step 1 extracts
-                                        context ➔ Step 2 unlocks vector search ➔ Step 3 locks statutory HSN</span>
-                                </label>
+                                        dual-input context ➔ Step 2 discovers statutory candidates ➔ Step 3 verifies HSN</span>
+                                </span>
                                 <button type="button" onclick="resetStepWorkflow()"
                                     style="background:transparent; border:none; color:#64748b; font-size:0.78rem; cursor:pointer; display:inline-flex; align-items:center; gap:4px;">
                                     ↺ Reset All Steps
                                 </button>
                             </div>
 
-                            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:stretch;">
-                                <div style="flex:1; min-width:320px; position:relative;">
-                                    <input type="text" id="stepProductInput"
+                            <div style="display:flex; flex-direction:column; gap:10px;">
+                                <div>
+                                    <label for="stepProductNameInput" style="display:block; font-size:0.76rem; font-weight:700; color:#a5b4fc; margin-bottom:4px;">
+                                        1. Product Name <span style="font-weight:500; color:#64748b;">(Short commercial name)</span>
+                                    </label>
+                                    <input type="text" id="stepProductNameInput"
                                         oninput="window.onStage1InputChanged && window.onStage1InputChanged()"
-                                        value="Harry Potter Gryffindor Crest Heat-Changing Ceramic Mug"
-                                        placeholder="e.g. Whole Roasted Coffee Beans, Microprocessor, Men's cotton shirt..."
-                                        style="width:100%; box-sizing:border-box; background:#060a12; color:#f8fafc; border:1px solid rgba(56,189,248,0.5); border-radius:8px; padding:12px 16px; font-family:'Plus Jakarta Sans', sans-serif; font-size:0.95rem; font-weight:600; outline:none; transition:border 0.2s; box-shadow:0 0 16px rgba(56,189,248,0.15);">
+                                        value="Industrial Electrical Control Panel"
+                                        placeholder="e.g. Industrial Electrical Control Panel, Whole Roasted Coffee Beans, Men's Cotton T-Shirt..."
+                                        style="width:100%; box-sizing:border-box; background:#060a12; color:#f8fafc; border:1px solid rgba(56,189,248,0.5); border-radius:8px; padding:11px 14px; font-family:'Plus Jakarta Sans', sans-serif; font-size:0.94rem; font-weight:600; outline:none; transition:border 0.2s; box-shadow:0 0 12px rgba(56,189,248,0.12);">
                                 </div>
-                                <button type="button" id="btnRunStep1" onclick="runStep1(false)"
-                                    style="background:linear-gradient(135deg, #4f46e5 0%, #6366f1 100%); color:#ffffff; border:none; border-radius:8px; padding:12px 22px; font-size:0.92rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:8px; box-shadow:0 4px 16px rgba(79,70,229,0.4); white-space:nowrap; transition:all 0.2s;">
-                                    ▶ Run Step 1: Context Aggregator
-                                </button>
-                                <button type="button" id="resetPipelineBtn"
-                                    onclick="window.resetHsnWorkflow && window.resetHsnWorkflow()"
-                                    style="background:rgba(30,41,59,0.9); color:#cbd5e1; border:1px solid rgba(148,163,184,0.35); border-radius:8px; padding:12px 16px; font-size:0.86rem; font-weight:700; cursor:pointer; white-space:nowrap;">
-                                    ↺ Reset
-                                </button>
+                                <div>
+                                    <label for="stepProductDescInput" style="display:block; font-size:0.76rem; font-weight:700; color:#7dd3fc; margin-bottom:4px;">
+                                        2. Detailed Product Description <span style="font-weight:500; color:#64748b;">(Construction, materials, components, characteristics, intended use)</span>
+                                    </label>
+                                    <textarea id="stepProductDescInput" rows="3"
+                                        oninput="window.onStage1InputChanged && window.onStage1InputChanged()"
+                                        placeholder="Describe construction, constituent materials, enclosures, internal components, ratings, functions, and intended use..."
+                                        style="width:100%; box-sizing:border-box; background:#060a12; color:#f8fafc; border:1px solid rgba(99,102,241,0.45); border-radius:8px; padding:10px 14px; font-family:'Plus Jakarta Sans', sans-serif; font-size:0.88rem; line-height:1.45; outline:none; resize:vertical; transition:border 0.2s;">A factory-assembled industrial electrical control panel housed in a powder-coated steel enclosure. It contains a programmable logic controller (PLC), variable-frequency drive (VFD), circuit breakers, contactors, relays and terminal blocks. The panel controls motor speed, monitors machine operations and distributes electrical power to production machines.</textarea>
+                                </div>
+                                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                                    <button type="button" id="btnRunStep1" onclick="runStep1(false)"
+                                        style="background:linear-gradient(135deg, #4f46e5 0%, #6366f1 100%); color:#ffffff; border:none; border-radius:8px; padding:11px 22px; font-size:0.9rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:8px; box-shadow:0 4px 16px rgba(79,70,229,0.4); white-space:nowrap; transition:all 0.2s;">
+                                        ▶ Run Step 1: Context Aggregator
+                                    </button>
+                                    <button type="button" id="resetPipelineBtn"
+                                        onclick="window.resetHsnWorkflow && window.resetHsnWorkflow()"
+                                        style="background:rgba(30,41,59,0.9); color:#cbd5e1; border:1px solid rgba(148,163,184,0.35); border-radius:8px; padding:11px 16px; font-size:0.85rem; font-weight:700; cursor:pointer; white-space:nowrap;">
+                                        ↺ Reset
+                                    </button>
+                                </div>
                             </div>
 
                             <!-- Sample quick pills -->
@@ -2562,25 +2576,20 @@
                                 style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:12px; font-size:0.75rem;">
                                 <span style="color:#64748b; font-weight:700;">Try sample:</span>
                                 <span class="step-sample-pill"
-                                    onclick="loadStepSample('Harry Potter Gryffindor Crest Heat-Changing Ceramic Mug')">🧙
-                                    Harry Potter Ceramic Mug</span>
+                                    onclick="loadStepSample('Industrial Electrical Control Panel', 'A factory-assembled industrial electrical control panel housed in a powder-coated steel enclosure. It contains a programmable logic controller (PLC), variable-frequency drive (VFD), circuit breakers, contactors, relays and terminal blocks. The panel controls motor speed, monitors machine operations and distributes electrical power to production machines.')">⚡
+                                    Electrical Control Panel</span>
                                 <span class="step-sample-pill"
-                                    onclick="loadStepSample('Whole Roasted Coffee Beans in Retail Packing')">☕ Whole
+                                    onclick="loadStepSample('Ceramic Coffee Mug', 'Heat-changing glazed ceramic beverage mug with handle printed with decorative crest')">🧙
+                                    Ceramic Coffee Mug</span>
+                                <span class="step-sample-pill"
+                                    onclick="loadStepSample('Whole Roasted Coffee Beans', 'Whole roasted Arabica coffee beans in retail vacuum-sealed 250g pack')">☕ Whole
                                     Roasted Coffee Beans</span>
                                 <span class="step-sample-pill"
-                                    onclick="loadStepSample('Microprocessor Integrated Circuit Component')">💻
-                                    Microprocessor IC</span>
-                                <span class="step-sample-pill"
-                                    onclick="loadStepSample('Seamless Stainless Steel Line Pipe for Oil &amp; Gas')">🔩
+                                    onclick="loadStepSample('Seamless Stainless Steel Line Pipe', 'Seamless austenitic stainless steel pipe 50mm diameter for oil and gas pipeline')">🔩
                                     Seamless SS Line Pipe</span>
                                 <span class="step-sample-pill"
-                                    onclick="loadStepSample('Mounted Brake Pads for Passenger Cars')">🚗 Mounted Brake
-                                    Pads</span>
-                                <span class="step-sample-pill"
-                                    onclick="loadStepSample('Men\'s Knitted 100% Organic Cotton T-Shirt')">👕 Cotton
+                                    onclick="loadStepSample('Men\'s Cotton T-Shirt', 'Men\'s knitted 100% organic cotton round-neck casual t-shirt')">👕 Cotton
                                     T-Shirt</span>
-                                <span class="step-sample-pill"
-                                    onclick="loadStepSample('Natural Pure Honey in Glass Jar')">🍯 Natural Honey</span>
                             </div>
                         </div>
 
@@ -2776,7 +2785,7 @@
 
             // If entering HSN view, focus input
             if (targetView === 'hsn') {
-                const searchInput = document.getElementById('stepProductInput');
+                const searchInput = document.getElementById('stepProductNameInput');
                 if (searchInput) {
                     setTimeout(() => searchInput.focus(), 150);
                 }
@@ -3282,20 +3291,26 @@
             isRunning: false
         };
 
-        function loadStepSample(text) {
-            const inp = document.getElementById('stepProductInput');
-            if (inp) {
-                inp.value = text;
-                inp.focus();
+        function loadStepSample(nameText, descText = '') {
+            const nameInp = document.getElementById('stepProductNameInput');
+            const descInp = document.getElementById('stepProductDescInput');
+            if (nameInp) {
+                nameInp.value = nameText || '';
+                nameInp.focus();
+            }
+            if (descInp) {
+                descInp.value = descText || '';
             }
             resetStepWorkflow(false);
-            showToast(`Loaded: ${text}`);
+            showToast(`Loaded: ${nameText || descText}`);
         }
 
         function resetStepWorkflow(clearInput = false) {
             if (clearInput) {
-                const inp = document.getElementById('stepProductInput');
-                if (inp) inp.value = '';
+                const nameInp = document.getElementById('stepProductNameInput');
+                const descInp = document.getElementById('stepProductDescInput');
+                if (nameInp) nameInp.value = '';
+                if (descInp) descInp.value = '';
             }
             window.currentStepState = { product: '', s1: null, s2: null, s3: null, isRunning: false };
 
@@ -3434,8 +3449,11 @@
         };
 
         window.onStage1InputChanged = function () {
-            const inp = document.getElementById('stepProductInput');
-            const cur = inp ? inp.value.trim() : '';
+            const nameInp = document.getElementById('stepProductNameInput');
+            const descInp = document.getElementById('stepProductDescInput');
+            const curName = nameInp ? nameInp.value.trim() : '';
+            const curDesc = descInp ? descInp.value.trim() : '';
+            const cur = [curName, curDesc].filter(Boolean).join(' || ');
             const wf = window.hsnWorkflow;
             if (wf.productDescription && cur !== wf.productDescription) {
                 wf.state = 'STAGE1_NOT_STARTED';
@@ -3447,6 +3465,8 @@
                 wf.stage3Result = null;
                 window._stage1StructuredResult = null;
                 window._adaptiveConfirmed = {};
+                window._clarificationState = null;
+                window._clarificationDraft = {};
                 const s1Body = document.getElementById('step1Body');
                 const panel = document.getElementById('adaptiveDiscoveryPanel');
                 const s3Body = document.getElementById('step3Body');
@@ -3463,12 +3483,16 @@
             wf.activeScreen = 1;
             wf.errorStage = null;
             wf.errorMessage = '';
+            wf.productName = '';
+            wf.productDescriptionDetail = '';
             wf.productDescription = '';
             wf.stage1Result = null;
             wf.stage2Result = null;
             wf.stage3Result = null;
             window._stage1StructuredResult = null;
             window._adaptiveConfirmed = {};
+            window._clarificationState = null;
+            window._clarificationDraft = {};
             const s1Body = document.getElementById('step1Body');
             const panel = document.getElementById('adaptiveDiscoveryPanel');
             const s3Body = document.getElementById('step3Body');
@@ -3479,11 +3503,14 @@
         };
 
         async function runStep1(autoContinue = false) {
-            const inp = document.getElementById('stepProductInput');
-            const product = inp ? inp.value.trim() : '';
+            const nameInp = document.getElementById('stepProductNameInput');
+            const descInp = document.getElementById('stepProductDescInput');
+            const productName = nameInp ? nameInp.value.trim() : '';
+            const productDescription = descInp ? descInp.value.trim() : '';
+            const product = [productName, productDescription].filter(Boolean).join('. ');
             if (!product) {
-                showToast('⚠️ Please enter a product description.');
-                if (inp) inp.focus();
+                showToast('⚠️ Please enter a Product Name and/or Product Description.');
+                if (nameInp) nameInp.focus();
                 return;
             }
             if (window.hsnWorkflow.state === 'STAGE1_RUNNING') return;
@@ -3494,7 +3521,9 @@
             window.hsnWorkflow.activeScreen = 1;
             window.hsnWorkflow.errorStage = null;
             window.hsnWorkflow.errorMessage = '';
-            window.hsnWorkflow.productDescription = product;
+            window.hsnWorkflow.productName = productName;
+            window.hsnWorkflow.productDescriptionDetail = productDescription;
+            window.hsnWorkflow.productDescription = [productName, productDescription].filter(Boolean).join(' || ');
             window.hsnWorkflow.stage1Result = null;
             window.hsnWorkflow.stage2Result = null;
             window.hsnWorkflow.stage3Result = null;
@@ -3512,7 +3541,11 @@
                 const resp = await fetch('/api/v1/hsn-rag/step1-context-aggregator', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ product: product })
+                    body: JSON.stringify({
+                        product_name: productName,
+                        product_description: productDescription,
+                        product: productName || productDescription
+                    })
                 });
                 if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
                 const data = await resp.json();
@@ -3763,7 +3796,7 @@
                             <button type="button" onclick="routeToReviewQueue('${escapeHtml(data.base_product || '')}', '${escapeHtml(chap.chapter || '')}')" style="background:linear-gradient(135deg, #d97706, #b45309); color:#ffffff; border:none; border-radius:6px; padding:7px 16px; font-size:0.8rem; font-weight:700; cursor:pointer;">
                                 📋 Send to Customs Review Queue
                             </button>
-                            <button type="button" onclick="document.getElementById('stepProductInput').focus()" style="background:rgba(30,41,59,0.8); border:1px solid rgba(148,163,184,0.4); color:#cbd5e1; border-radius:6px; padding:7px 14px; font-size:0.8rem; font-weight:600; cursor:pointer;">
+                            <button type="button" onclick="(document.getElementById('stepProductDescInput') || document.getElementById('stepProductNameInput')).focus()" style="background:rgba(30,41,59,0.8); border:1px solid rgba(148,163,184,0.4); color:#cbd5e1; border-radius:6px; padding:7px 14px; font-size:0.8rem; font-weight:600; cursor:pointer;">
                                 ✏️ Refine Product Description
                             </button>
                         </div>
@@ -3853,65 +3886,86 @@
                     const matComp = s1.materials_and_composition || {};
                     const compRel = s1.components_and_relationships || {};
                     const chars = s1.characteristics || {};
+                    const funcInfo = s1.intended_function_and_application || {};
+                    const techAttrs = Array.isArray(s1.physical_and_technical_attributes) ? s1.physical_and_technical_attributes : [];
                     const explicitAttrs = Array.isArray(s1.explicit_attributes) ? s1.explicit_attributes : [];
                     const inferredAttrs = Array.isArray(s1.inferred_attributes) ? s1.inferred_attributes : [];
                     const missing = Array.isArray(s1.missing_attributes) ? s1.missing_attributes : [];
+                    const conflicts = Array.isArray(s1.input_conflicts) ? s1.input_conflicts : [];
                     const confUnc = s1.confidence_and_uncertainty || {};
                     const chCands = Array.isArray(s1.chapter_candidates) ? s1.chapter_candidates : [];
+                    const handoffSum = s1.stage1_handoff_summary || s1.stage2_search_representation || {};
                     const listOrDash = (arr) => (Array.isArray(arr) && arr.length) ? arr.map(x => escapeHtml(typeof x === 'object' ? `${x.name || x.attribute || ''}: ${x.value || ''}` : String(x))).join(', ') : '<span style="color:#64748b;">None</span>';
                     return `
                     <div id="stage1StructuredDetails" style="margin-top:10px; display:flex; flex-direction:column; gap:6px;">
                         <details open style="background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.22); border-radius:8px; padding:8px 12px;">
-                            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:#bae6fd;">Product Identity &amp; Classification Role (${escapeHtml(s1.stage1_status || '')})</summary>
+                            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:#bae6fd;">Dual Inputs &amp; Consolidated Product Identity (${escapeHtml(s1.stage1_status || '')})</summary>
+                            <div style="margin-top:6px; font-size:0.74rem; color:#cbd5e1; display:flex; flex-direction:column; gap:4px;">
+                                <div><strong>Product Name Received:</strong> ${s1.product_name_received ? escapeHtml(s1.product_name_received) : '<span style="color:#fbbf24;">Not provided</span>'}</div>
+                                <div><strong>Product Description Received:</strong> ${s1.product_description_received ? escapeHtml(s1.product_description_received) : '<span style="color:#fbbf24;">Not provided</span>'}</div>
+                            </div>
                             <div style="margin-top:6px; font-size:0.74rem; color:#cbd5e1; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:6px;">
-                                <div><strong>Primary Product:</strong> ${escapeHtml(s1.primary_commercial_article || '')}</div>
+                                <div><strong>Consolidated Product Identity:</strong> ${escapeHtml(s1.consolidated_product_identity || s1.primary_commercial_article || '')}</div>
+                                <div><strong>Finished Article:</strong> ${escapeHtml(s1.primary_commercial_article || '')}</div>
                                 <div><strong>Head Noun:</strong> ${escapeHtml(s1.product_head_noun || '')}</div>
                                 <div><strong>Article Category:</strong> ${escapeHtml(s1.article_category || '')}</div>
-                                <div><strong>Physical Form:</strong> ${escapeHtml(chars.physical_form || '')}</div>
                                 <div><strong>Aliases:</strong> ${listOrDash(s1.alternative_names_and_aliases)}</div>
                             </div>
                         </details>
-                        <details style="background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.22); border-radius:8px; padding:8px 12px;">
-                            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:#c4b5fd;">Materials &amp; Components</summary>
+                        <details open style="background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.22); border-radius:8px; padding:8px 12px;">
+                            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:#c4b5fd;">Materials and Components</summary>
                             <div style="margin-top:6px; font-size:0.74rem; color:#cbd5e1;">
                                 <div><strong>Constituent Materials:</strong> ${listOrDash(matComp.constituent_materials)}</div>
+                                ${Array.isArray(matComp.enclosure_materials) && matComp.enclosure_materials.length ? `<div><strong>Enclosure / Housing Material:</strong> ${listOrDash(matComp.enclosure_materials)}</div>` : ''}
                                 <div><strong>Ingredients / Additives:</strong> ${listOrDash(matComp.ingredients_or_additives)}</div>
                                 <div><strong>Components / Parts:</strong> ${listOrDash(compRel.components_or_parts)}</div>
                                 ${Array.isArray(compRel.relationship_graph) && compRel.relationship_graph.length ? `<div style="margin-top:4px;"><strong>Relationships:</strong> ${compRel.relationship_graph.map(r => `${escapeHtml(r.source || '')} → ${escapeHtml(r.relation || '')} → ${escapeHtml(r.target || '')}`).join(' | ')}</div>` : ''}
                             </div>
                         </details>
-                        <details style="background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.22); border-radius:8px; padding:8px 12px;">
-                            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:#a7f3d0;">Characteristics &amp; Function</summary>
-                            <div style="margin-top:6px; font-size:0.74rem; color:#cbd5e1;">
-                                <div><strong>Function / Use:</strong> ${escapeHtml(chars.function_use || 'N/A')}</div>
-                                <div><strong>Processing State:</strong> ${escapeHtml(chars.processing_state || 'N/A')}</div>
+                        <details open style="background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.22); border-radius:8px; padding:8px 12px;">
+                            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:#a7f3d0;">Physical &amp; Technical Attributes and Intended Function</summary>
+                            <div style="margin-top:6px; font-size:0.74rem; color:#cbd5e1; display:flex; flex-direction:column; gap:4px;">
+                                <div><strong>Physical Form:</strong> ${escapeHtml(chars.physical_form || 'Not specified')} | <strong>Processing / Construction State:</strong> ${escapeHtml(chars.processing_state || 'Not specified')}</div>
+                                <div><strong>Physical &amp; Technical Attributes:</strong> ${listOrDash(techAttrs)}</div>
+                                <div><strong>Intended Function and Application:</strong> ${escapeHtml(funcInfo.function_use || chars.function_use || 'Not specified')}</div>
+                                ${Array.isArray(funcInfo.actions) && funcInfo.actions.length ? `<div><strong>Extracted Actions / Targets:</strong> ${escapeHtml(funcInfo.actions.join(', '))} → ${escapeHtml((funcInfo.target_objects || []).join(', '))}</div>` : ''}
                                 <div><strong>Packaging:</strong> ${escapeHtml(compRel.packaging_or_presentation || 'N/A')}</div>
                             </div>
                         </details>
-                        <details style="background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.22); border-radius:8px; padding:8px 12px;">
-                            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:#fde68a;">Extracted Evidence &amp; Missing Information (${missing.length} gaps)</summary>
+                        <details open style="background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.22); border-radius:8px; padding:8px 12px;">
+                            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:#fde68a;">Missing Information &amp; Reasons for Uncertainty (${missing.length} gaps${conflicts.length ? `, ${conflicts.length} conflicts` : ''})</summary>
                             <div style="margin-top:6px; font-size:0.74rem; color:#cbd5e1;">
                                 <div><strong>Explicit Attributes:</strong> ${listOrDash(explicitAttrs)}</div>
                                 <div><strong>Inferred Attributes:</strong> ${listOrDash(inferredAttrs)}</div>
                                 <div><strong>Missing Information:</strong> ${listOrDash(missing)}</div>
-                                ${Array.isArray(confUnc.uncertainty_reasons) && confUnc.uncertainty_reasons.length ? `<div style="margin-top:4px; color:#fca5a5;"><strong>Uncertainty:</strong> ${escapeHtml(confUnc.uncertainty_reasons.join('; '))}</div>` : ''}
+                                ${conflicts.length ? `<div style="margin-top:4px; color:#fb7185;"><strong>Input Conflicts:</strong> ${escapeHtml(conflicts.join('; '))}</div>` : ''}
+                                ${Array.isArray(confUnc.uncertainty_reasons) && confUnc.uncertainty_reasons.length ? `<div style="margin-top:4px; color:#fca5a5;"><strong>Reasons for Uncertainty:</strong> ${escapeHtml(confUnc.uncertainty_reasons.join('; '))}</div>` : ''}
                             </div>
                         </details>
                         <details open style="background:rgba(15,23,42,0.55); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:8px 12px;">
-                            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:#7dd3fc;">Dynamic Chapter Candidates (${chCands.length})</summary>
+                            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:#7dd3fc;">Dynamic Chapter Candidates &amp; Evidence (${chCands.length})</summary>
                             <div style="margin-top:6px; display:flex; flex-direction:column; gap:6px;">
-                                ${chCands.map(ch => `
+                                ${chCands.length ? chCands.map(ch => `
                                     <div style="padding:6px 8px; background:rgba(2,6,23,0.55); border:1px solid rgba(148,163,184,0.2); border-radius:6px; font-size:0.73rem;">
                                         <div style="display:flex; justify-content:space-between; color:#e2e8f0; font-weight:700;">
                                             <span>Chapter ${escapeHtml(ch.chapter_code || '')} — ${escapeHtml(ch.chapter_title || '')}</span>
                                             <span style="color:#38bdf8;">${(Number(ch.confidence || 0) * 100).toFixed(0)}%</span>
                                         </div>
                                         <div style="color:#cbd5e1; margin-top:2px;">${escapeHtml(ch.why_relevant || '')}</div>
-                                        ${Array.isArray(ch.supporting_attributes) && ch.supporting_attributes.length ? `<div style="color:#86efac; font-size:0.69rem; margin-top:2px;"><strong>Supporting:</strong> ${escapeHtml(ch.supporting_attributes.join('; '))}</div>` : ''}
-                                        ${Array.isArray(ch.limiting_or_contradictory_evidence) && ch.limiting_or_contradictory_evidence.length ? `<div style="color:#fde68a; font-size:0.69rem; margin-top:2px;"><strong>Limiting:</strong> ${escapeHtml(ch.limiting_or_contradictory_evidence.join('; '))}</div>` : ''}
+                                        ${Array.isArray(ch.supporting_attributes) && ch.supporting_attributes.length ? `<div style="color:#86efac; font-size:0.69rem; margin-top:2px;"><strong>Supporting Evidence:</strong> ${escapeHtml(ch.supporting_attributes.join('; '))}</div>` : ''}
+                                        ${Array.isArray(ch.limiting_or_contradictory_evidence) && ch.limiting_or_contradictory_evidence.length ? `<div style="color:#fde68a; font-size:0.69rem; margin-top:2px;"><strong>Limiting / Contradictory Evidence:</strong> ${escapeHtml(ch.limiting_or_contradictory_evidence.join('; '))}</div>` : ''}
                                         ${ch.uncertainty_note ? `<div style="color:#94a3b8; font-size:0.68rem; margin-top:2px;">${escapeHtml(ch.uncertainty_note)}</div>` : ''}
                                     </div>
-                                `).join('')}
+                                `).join('') : '<div style="font-size:0.73rem; color:#fda4af;">Insufficient statutory evidence to predict a chapter reliably. Refine product name/description or proceed to Stage 2 global safeguard discovery.</div>'}
+                            </div>
+                        </details>
+                        <details style="background:rgba(15,23,42,0.55); border:1px solid rgba(99,102,241,0.3); border-radius:8px; padding:8px 12px;">
+                            <summary style="cursor:pointer; font-size:0.76rem; font-weight:700; color:#a5b4fc;">Structured Stage 1 Handoff to Stage 2</summary>
+                            <div style="margin-top:6px; font-size:0.73rem; color:#cbd5e1;">
+                                <div><strong>Guided Chapters:</strong> ${listOrDash(handoffSum.guided_chapters)}</div>
+                                <div><strong>Primary Commercial Product:</strong> ${escapeHtml(handoffSum.primary_commercial_product || s1.primary_commercial_article || '')}</div>
+                                <div><strong>Structured Materials:</strong> ${listOrDash(handoffSum.constituent_materials)} | <strong>Components:</strong> ${listOrDash(handoffSum.integrated_components)}</div>
+                                <div><strong>Function &amp; Application:</strong> ${escapeHtml(handoffSum.function_and_application || 'Not specified')}</div>
                             </div>
                         </details>
                     </div>`;
@@ -4190,9 +4244,188 @@
             panel.style.display = 'block';
         };
 
+        window._clarificationState = null;
+        window._clarificationDraft = {};
+
+        window._setClarifySingle = function (attr, value) {
+            window._clarificationDraft = window._clarificationDraft || {};
+            window._clarificationDraft[attr] = { answer_type: 'single_select', value: value, is_unknown: false };
+            window._refreshClarifyBlockUI(attr);
+        };
+
+        window._toggleClarifyMulti = function (attr, value) {
+            window._clarificationDraft = window._clarificationDraft || {};
+            const cur = window._clarificationDraft[attr];
+            const vals = (cur && cur.answer_type === 'multi_select' && Array.isArray(cur.values)) ? [...cur.values] : [];
+            const idx = vals.indexOf(value);
+            if (idx >= 0) vals.splice(idx, 1);
+            else vals.push(value);
+            window._clarificationDraft[attr] = { answer_type: 'multi_select', values: vals, is_unknown: false };
+            window._refreshClarifyBlockUI(attr);
+        };
+
+        window._selectClarifyOther = function (attr) {
+            window._clarificationDraft = window._clarificationDraft || {};
+            const inp = document.getElementById(`clarifyFreeText_${attr}`);
+            const txt = inp ? inp.value.trim() : '';
+            window._clarificationDraft[attr] = { answer_type: 'other', other_text: txt, value: txt, is_unknown: false };
+            window._refreshClarifyBlockUI(attr);
+            if (inp) inp.focus();
+        };
+
+        window._selectClarifyUnknown = function (attr) {
+            window._clarificationDraft = window._clarificationDraft || {};
+            window._clarificationDraft[attr] = { answer_type: 'unknown', value: "I don't know", is_unknown: true };
+            window._refreshClarifyBlockUI(attr);
+        };
+
+        window._onClarifyFreeTextInput = function (attr, text) {
+            window._clarificationDraft = window._clarificationDraft || {};
+            const t = (text || '').trim();
+            if (t) {
+                const prev = window._clarificationDraft[attr];
+                const atype = (prev && prev.answer_type === 'other') ? 'other' : 'free_text';
+                window._clarificationDraft[attr] = { answer_type: atype, value: t, other_text: t, is_unknown: false };
+            } else if (window._clarificationDraft[attr] && ['free_text', 'other'].includes(window._clarificationDraft[attr].answer_type)) {
+                delete window._clarificationDraft[attr];
+            }
+            window._refreshClarifyBlockUI(attr);
+        };
+
+        window._refreshClarifyBlockUI = function (attr) {
+            const block = document.getElementById(`clarifyBlock_${attr}`);
+            if (!block) return;
+            block.classList.remove('has-error');
+            const errEl = document.getElementById(`clarifyErr_${attr}`);
+            if (errEl) errEl.textContent = '';
+            const draft = (window._clarificationDraft || {})[attr];
+            block.querySelectorAll('[data-clarify-opt]').forEach(btn => {
+                const kind = btn.getAttribute('data-clarify-kind');
+                const val = btn.getAttribute('data-clarify-opt');
+                let isSel = false;
+                if (draft) {
+                    if (kind === 'unknown' && draft.is_unknown) isSel = true;
+                    else if (kind === 'other' && draft.answer_type === 'other') isSel = true;
+                    else if (kind === 'multi' && Array.isArray(draft.values) && draft.values.includes(val)) isSel = true;
+                    else if (kind === 'single' && !draft.is_unknown && draft.answer_type === 'single_select' && draft.value === val) isSel = true;
+                }
+                btn.classList.toggle('selected', isSel);
+            });
+            const otherBox = document.getElementById(`clarifyOtherWrap_${attr}`);
+            if (otherBox) {
+                const showInput = !draft || !draft.is_unknown;
+                otherBox.style.display = showInput ? 'block' : 'none';
+            }
+        };
+
+        window.submitStage3ClarificationForm = async function () {
+            const wf = window.hsnWorkflow;
+            const res = wf.stage2Result || {};
+            const s3 = res.stage3_decision || {};
+            const clarList = Array.isArray(s3.clarification_questions) ? s3.clarification_questions : [];
+            const draft = window._clarificationDraft || {};
+            const newAnswers = {};
+            const requiredAttrs = [];
+            let hasError = false;
+
+            clarList.forEach((q, qi) => {
+                const attr = q.attribute || (`attr_${qi}`);
+                const ans = draft[attr];
+                const errEl = document.getElementById(`clarifyErr_${attr}`);
+                const block = document.getElementById(`clarifyBlock_${attr}`);
+                if (q.required) requiredAttrs.push(attr);
+
+                const freeInp = document.getElementById(`clarifyFreeText_${attr}`);
+                const freeTxt = freeInp ? freeInp.value.trim() : '';
+
+                let finalAns = ans;
+                if (!finalAns && freeTxt) {
+                    finalAns = { answer_type: 'free_text', value: freeTxt, is_unknown: false };
+                } else if (finalAns && finalAns.answer_type === 'other') {
+                    if (!freeTxt) {
+                        hasError = true;
+                        if (block) block.classList.add('has-error');
+                        if (errEl) errEl.textContent = 'Please enter details for "Other" or choose another option.';
+                        return;
+                    }
+                    finalAns = { answer_type: 'other', other_text: freeTxt, value: freeTxt, is_unknown: false };
+                } else if (finalAns && finalAns.answer_type === 'multi_select' && (!finalAns.values || !finalAns.values.length)) {
+                    finalAns = freeTxt ? { answer_type: 'free_text', value: freeTxt, is_unknown: false } : null;
+                }
+
+                if (q.required && !finalAns) {
+                    hasError = true;
+                    if (block) block.classList.add('has-error');
+                    if (errEl) errEl.textContent = 'Please select an option, enter details, or choose "I don\'t know".';
+                    return;
+                }
+                if (finalAns) {
+                    newAnswers[attr] = finalAns;
+                }
+            });
+
+            if (hasError) return;
+            if (!Object.keys(newAnswers).length) {
+                showToast('⚠️ Please answer at least one clarification question.');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitStage3ClarifyBtn');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Re-verifying Statutory Candidates...';
+            }
+            wf.state = 'STAGE3_RUNNING';
+            window.syncWorkflowUI();
+
+            try {
+                const origDesc = (window._stage1StructuredResult && window._stage1StructuredResult.original_description) || window._adaptiveQueryBase || res.input_description || wf.productDescription || '';
+                const resp = await fetch('/api/v1/hsn-v2/clarify-adaptive', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        original_description: origDesc,
+                        previous_confirmed: window._adaptiveConfirmed || {},
+                        new_answers: newAnswers,
+                        required_attributes: requiredAttrs,
+                        clarification_state: window._clarificationState || res.clarification_state || null,
+                        stage1_result: window._stage1StructuredResult || undefined,
+                        page: 1,
+                        page_size: 10,
+                    }),
+                });
+                const updated = await resp.json();
+                if (!resp.ok) throw new Error(updated.detail || `HTTP ${resp.status}`);
+                window._clarificationState = updated.clarification_state || null;
+                window._adaptiveConfirmed = updated.confirmed_attributes || {};
+                window._clarificationDraft = {};
+                wf.stage2Result = updated;
+                wf.stage3Result = updated.stage3_decision || updated;
+                wf.state = 'STAGE3_COMPLETED';
+                window.renderAdaptiveDiscovery(updated);
+                window.renderStage3Screen(updated);
+                window.syncWorkflowUI();
+            } catch (e) {
+                wf.state = 'STAGE3_COMPLETED';
+                window.syncWorkflowUI();
+                const errBanner = document.getElementById('clarifyFormError');
+                if (errBanner) {
+                    errBanner.style.display = 'block';
+                    errBanner.textContent = `Clarification re-verification failed: ${e.message}`;
+                }
+            } finally {
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Submit Clarification & Re-Verify';
+                }
+            }
+        };
+
         window.renderStage3Screen = function (res) {
             const body = document.getElementById('step3Body');
             if (!body || !res) return;
+            window._clarificationState = res.clarification_state || window._clarificationState || null;
+            window._clarificationDraft = {};
             const s3 = res.stage3_decision || {};
             const outColor = s3.decision_outcome === 'EXACT_CLASSIFICATION' ? '#34d399' : (s3.decision_outcome === 'ABSTAIN' ? '#fda4af' : '#fbbf24');
             const h = s3.hierarchy_verification || {};
@@ -4204,16 +4437,36 @@
             const clarList = Array.isArray(s3.clarification_questions) ? s3.clarification_questions : [];
             const supEv = s3.supporting_evidence || {};
             const contraList = Array.isArray(s3.contradictory_evidence) ? s3.contradictory_evidence : [];
+            const prov = s3.evidence_provenance || res.evidence_provenance || {};
+            const custEv = Array.isArray(prov.customer_supplied_evidence) ? prov.customer_supplied_evidence : [];
+            const reEval = s3.evidence_re_evaluation || res.evidence_re_evaluation || {};
+            const clarRound = Number(s3.clarification_round || 0);
 
             body.innerHTML = `
                 <div id="stage3DecisionCard" style="padding:12px 14px; background:rgba(15,23,42,0.75); border:1px solid rgba(52,211,153,0.4); border-radius:10px; font-size:0.78rem; color:#e2e8f0;">
                     <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                        <span><strong>Final Outcome:</strong> <span style="color:${outColor}; font-weight:800;">${escapeHtml(s3.decision_outcome || '')}</span>${s3.final_hsn ? ` · Final HSN <strong>${escapeHtml(s3.final_hsn)}</strong>` : ''}</span>
-                        <span>Calibrated Confidence: <strong>${(Number(s3.calibrated_confidence || 0) * 100).toFixed(1)}%</strong></span>
+                        <span><strong>Final Outcome:</strong> <span style="color:${outColor}; font-weight:800;">${escapeHtml(s3.decision_outcome || '')}</span>${s3.final_hsn ? ` · Final HSN <strong>${escapeHtml(s3.final_hsn)}</strong>` : (s3.predicted_hsn ? ` · Verified Level: <strong>${escapeHtml(s3.prediction_level || '')} (${escapeHtml(s3.predicted_hsn)})</strong>` : '')}</span>
+                        <span>Calibrated Confidence: <strong>${(Number(s3.calibrated_confidence || 0) * 100).toFixed(1)}%</strong>${clarRound > 0 ? ` · Round ${clarRound}` : ''}</span>
                     </div>
                     <div style="color:#cbd5e1; margin-top:6px;">${escapeHtml(s3.decision_reason || '')}</div>
                     ${gst && gst.verified ? `<div style="color:#86efac; margin-top:6px;"><strong>Verified GST Rate:</strong> IGST ${gst.igst_rate}% (CGST ${gst.cgst_rate}% + SGST ${gst.sgst_rate}%) · Effective ${escapeHtml(gst.effective_date || '')} (${escapeHtml(gst.notification_ref || '')})</div>` : ''}
                 </div>
+
+                ${(custEv.length || (reEval.preserved_original_pool_count && clarRound > 0)) ? `
+                <details open style="margin-top:10px; background:rgba(15,23,42,0.6); border:1px solid rgba(168,85,247,0.35); border-radius:8px; padding:8px 12px; font-size:0.74rem; color:#cbd5e1;">
+                    <summary style="cursor:pointer; font-weight:700; color:#d8b4fe;">Evidence Provenance &amp; Candidate Re-Evaluation (Round ${clarRound})</summary>
+                    <div style="margin-top:6px; display:flex; flex-direction:column; gap:5px;">
+                        <div><strong>Original Description (Stage 1):</strong> ${escapeHtml(prov.original_description || s3.product_description || '')}</div>
+                        ${custEv.length ? `<div><strong>Customer-Supplied Evidence:</strong> ${custEv.map(ev => `<span style="display:inline-block; margin:2px 4px 2px 0; padding:2px 7px; border-radius:4px; background:rgba(99,102,241,0.2); border:1px solid rgba(129,140,248,0.4); color:#c7d2fe;">R${ev.round} ${escapeHtml(ev.attribute)}: ${ev.is_unknown ? "I don't know" : escapeHtml((ev.normalized_values || []).join(', '))}</span>`).join('')}</div>` : ''}
+                        ${reEval.preserved_original_pool_count ? `
+                        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:2px;">
+                            <span style="color:#86efac;">✓ Supported: <strong>${(reEval.supported || []).length}</strong></span>
+                            <span style="color:#fda4af;">✗ Contradicted: <strong>${(reEval.contradicted || []).length}</strong></span>
+                            <span style="color:#fde68a;">⏳ Unresolved: <strong>${(reEval.still_unresolved || []).length}</strong></span>
+                            <span style="color:#94a3b8;">(Original Pool Preserved: ${reEval.preserved_original_pool_count})</span>
+                        </div>` : ''}
+                    </div>
+                </details>` : ''}
 
                 <details open style="margin-top:10px; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:8px 12px; font-size:0.75rem; color:#cbd5e1;">
                     <summary style="cursor:pointer; font-weight:700; color:#bae6fd;">Statutory Hierarchy Verification</summary>
@@ -4245,21 +4498,53 @@
                 ${compList.length ? `
                 <details style="margin-top:8px; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:8px 12px; font-size:0.75rem; color:#cbd5e1;">
                     <summary style="cursor:pointer; font-weight:700; color:#fde68a;">Candidate Comparison (${compList.length})</summary>
-                    <div style="margin-top:6px;">${compList.map(c => `<div><strong>${escapeHtml(c.hsn_code)}</strong> [${escapeHtml(c.evidence_status || '')}] — ${escapeHtml(c.tariff_item_desc || '')}</div>`).join('')}</div>
+                    <div style="margin-top:6px;">${compList.map(c => `<div><strong>${escapeHtml(c.hsn_code)}</strong> [${escapeHtml(c.evidence_status || '')}${c.identity_alignment ? ` · ${escapeHtml(c.identity_alignment)}` : ''}] — ${escapeHtml(c.tariff_item_desc || '')}</div>`).join('')}</div>
                 </details>` : ''}
 
-                ${clarList.length ? `
-                <div style="margin-top:10px; padding:10px 12px; background:rgba(234,179,8,0.1); border:1px solid rgba(250,204,21,0.35); border-radius:8px; font-size:0.75rem; color:#e2e8f0;">
-                    <div style="font-weight:700; color:#fde68a; margin-bottom:6px;">Dynamic Customer Clarification</div>
-                    ${clarList.map((q, qi) => `
-                        <div style="margin-bottom:6px;">
-                            <div>${escapeHtml(q.question || '')}</div>
-                            ${q.why_needed ? `<div style="color:#94a3b8; font-size:0.7rem;">${escapeHtml(q.why_needed)}</div>` : ''}
-                            <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px;">
-                                ${(q.options || []).slice(0, 5).map(opt => `<button type="button" onclick="window.submitAdaptiveClarification('${escapeHtml(q.attribute || ('attr_' + qi))}', '${escapeHtml(opt)}')" style="background:rgba(30,41,59,0.85); border:1px solid rgba(148,163,184,0.35); color:#e2e8f0; padding:3px 9px; border-radius:5px; font-size:0.72rem; cursor:pointer;">${escapeHtml(opt)}</button>`).join('')}
+                ${(s3.decision_outcome === 'CUSTOMER_CLARIFICATION_REQUIRED' || clarList.length) ? `
+                <div id="stage3ClarificationCard" class="clarify-card" style="margin-top:12px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                        <div style="font-weight:800; color:#fde68a; font-size:0.86rem;">Dynamic Customer Clarification (Round ${clarRound + 1})</div>
+                        <span style="font-size:0.7rem; color:#cbd5e1;">Answer attributes below to re-run statutory verification</span>
+                    </div>
+                    <div id="clarifyFormError" style="display:none; margin-bottom:8px; padding:6px 10px; border-radius:6px; background:rgba(239,68,68,0.15); border:1px solid rgba(248,113,113,0.5); color:#fca5a5; font-size:0.74rem;"></div>
+                    <div style="display:flex; flex-direction:column; gap:10px;">
+                    ${clarList.map((q, qi) => {
+                        const attr = q.attribute || (`attr_${qi}`);
+                        const isMulti = q.selection_mode === 'multi_select';
+                        const optList = Array.isArray(q.option_details) && q.option_details.length
+                            ? q.option_details
+                            : (q.options || []).map(o => ({ value: o, label: o, source_evidence: '' }));
+                        return `
+                        <div id="clarifyBlock_${escapeHtml(attr)}" class="clarify-q-block">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
+                                <span style="font-weight:700; color:#f8fafc; font-size:0.8rem;">${escapeHtml(q.question || '')}</span>
+                                <span style="font-size:0.66rem; padding:2px 6px; border-radius:4px; background:${q.required ? 'rgba(244,63,94,0.18)' : 'rgba(148,163,184,0.15)'}; border:1px solid ${q.required ? 'rgba(244,63,94,0.45)' : 'rgba(148,163,184,0.35)'}; color:${q.required ? '#fda4af' : '#cbd5e1'};">${q.required ? 'Required' : 'Optional'} · ${isMulti ? 'Multi-select' : 'Single-select'}</span>
                             </div>
-                        </div>
-                    `).join('')}
+                            ${q.why_needed ? `<div style="color:#94a3b8; font-size:0.71rem; margin-bottom:8px;">${escapeHtml(q.why_needed)}</div>` : ''}
+                            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+                                ${optList.map(opt => {
+                                    const val = String(opt.value || opt.label || '');
+                                    const lbl = String(opt.label || opt.value || '');
+                                    const fnCall = isMulti
+                                        ? `window._toggleClarifyMulti('${escapeHtml(attr).replace(/'/g, "\\'")}', '${escapeHtml(val).replace(/'/g, "\\'")}')`
+                                        : `window._setClarifySingle('${escapeHtml(attr).replace(/'/g, "\\'")}', '${escapeHtml(val).replace(/'/g, "\\'")}')`;
+                                    return `<button type="button" class="clarify-opt-btn" data-clarify-opt="${escapeHtml(val)}" data-clarify-kind="${isMulti ? 'multi' : 'single'}" title="${escapeHtml(opt.source_evidence || '')}" onclick="${fnCall}">${isMulti ? '☐ ' : ''}${escapeHtml(lbl)}</button>`;
+                                }).join('')}
+                                ${q.allow_other !== false ? `<button type="button" class="clarify-opt-btn" data-clarify-opt="__OTHER__" data-clarify-kind="other" onclick="window._selectClarifyOther('${escapeHtml(attr).replace(/'/g, "\\'")}')">Other</button>` : ''}
+                                ${q.allow_unknown !== false ? `<button type="button" class="clarify-opt-btn opt-unknown" data-clarify-opt="__UNKNOWN__" data-clarify-kind="unknown" onclick="window._selectClarifyUnknown('${escapeHtml(attr).replace(/'/g, "\\'")}')">I don't know</button>` : ''}
+                            </div>
+                            ${q.allow_free_text !== false ? `
+                            <div id="clarifyOtherWrap_${escapeHtml(attr)}">
+                                <input id="clarifyFreeText_${escapeHtml(attr)}" type="text" placeholder="Or enter exact product specification / measurement..." oninput="window._onClarifyFreeTextInput('${escapeHtml(attr).replace(/'/g, "\\'")}', this.value)" style="width:100%; background:rgba(15,23,42,0.85); border:1px solid rgba(148,163,184,0.35); color:#f8fafc; padding:7px 10px; border-radius:6px; font-size:0.74rem;" />
+                            </div>` : ''}
+                            <div id="clarifyErr_${escapeHtml(attr)}" style="color:#fda4af; font-size:0.7rem; margin-top:4px;"></div>
+                        </div>`;
+                    }).join('')}
+                    </div>
+                    <div style="margin-top:12px; display:flex; justify-content:flex-end; gap:8px;">
+                        <button id="submitStage3ClarifyBtn" type="button" onclick="window.submitStage3ClarificationForm()" style="background:linear-gradient(135deg,#7c3aed,#4f46e5); border:none; color:#ffffff; padding:8px 16px; border-radius:8px; font-size:0.78rem; font-weight:700; cursor:pointer;">Submit Clarification &amp; Re-Verify</button>
+                    </div>
                 </div>` : ''}
             `;
         };
@@ -4284,7 +4569,7 @@
             const statusEl = document.getElementById('stage2HandoffStatus');
             const btn = document.getElementById('proceedToStage2Btn');
             const panel = document.getElementById('adaptiveDiscoveryPanel');
-            const desc = wf.productDescription || window._adaptiveQueryBase || (s1 && s1.original_description) || '';
+            const desc = (s1 && s1.original_description) || window._adaptiveQueryBase || wf.productDescriptionDetail || wf.productName || wf.productDescription || '';
             if (!s1 || typeof s1 !== 'object' || !s1.stage2_search_representation) {
                 if (statusEl) {
                     statusEl.style.color = '#fda4af';
@@ -4323,6 +4608,7 @@
                 if (!resp.ok) throw new Error(res.detail || `HTTP ${resp.status}`);
                 wf.stage2Result = res;
                 wf.state = 'STAGE2_COMPLETED';
+                window._clarificationState = res.clarification_state || null;
                 window.renderAdaptiveDiscovery(res);
                 window.syncWorkflowUI();
             } catch (e) {
@@ -4347,10 +4633,17 @@
                 panel.innerHTML = '<div style="font-size:0.73rem; color:#93c5fd;">Running adaptive multi-candidate discovery...</div>';
             }
             try {
-                const hasConf = window._adaptiveConfirmed && Object.keys(window._adaptiveConfirmed).length > 0;
+                const hasConf = (window._adaptiveConfirmed && Object.keys(window._adaptiveConfirmed).length > 0) || Boolean(window._clarificationState && window._clarificationState.round > 0);
                 const endpoint = hasConf ? '/api/v1/hsn-v2/clarify-adaptive' : '/api/v1/hsn-v2/classify-adaptive';
                 const body = hasConf
-                    ? { description: window._adaptiveQueryBase || '', confirmed_attributes: window._adaptiveConfirmed, page, page_size: 10 }
+                    ? {
+                        original_description: window.hsnWorkflow.productDescription || window._adaptiveQueryBase || '',
+                        confirmed_attributes: window._adaptiveConfirmed || {},
+                        clarification_state: window._clarificationState || undefined,
+                        stage1_result: window._stage1StructuredResult || undefined,
+                        page,
+                        page_size: 10
+                    }
                     : { description: window._adaptiveQueryBase || '', stage1_result: window._stage1StructuredResult || undefined, page, page_size: 10 };
                 const resp = await fetch(endpoint, {
                     method: 'POST',
@@ -4358,6 +4651,7 @@
                     body: JSON.stringify(body),
                 });
                 const res = await resp.json();
+                window._clarificationState = res.clarification_state || window._clarificationState || null;
                 window.hsnWorkflow.stage2Result = res;
                 window.renderAdaptiveDiscovery(res);
                 if (window.hsnWorkflow.activeScreen === 3) {
@@ -4401,10 +4695,9 @@
         };
 
         function selectDisambiguationOption(label, chapterCode, hsnCode) {
-            const inp = document.getElementById('stepProductInput');
-            if (inp) {
-                // Update product input to the fully qualified choice
-                inp.value = label;
+            const nameInp = document.getElementById('stepProductNameInput');
+            if (nameInp) {
+                nameInp.value = label;
             }
             showToast(`✓ Selected: ${label} (Chapter ${chapterCode}, HSN ${hsnCode}). Running pipeline!`);
             runAutoStepSequence();

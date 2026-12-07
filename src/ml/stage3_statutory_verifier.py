@@ -464,10 +464,12 @@ def compare_competing_candidates(
     evidence_by_hsn: Dict[str, Dict[str, Any]],
     raw_records_by_id: Dict[str, Dict[str, Any]],
     questions: Sequence[Dict[str, Any]],
+    customer_evidence: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Layer 5: Compares top competing 8-digit candidates, extracts known Stage 1 attributes,
-    and filters dynamic clarification questions so already-extracted attributes are not re-asked.
+    Layer 5: Compares top competing 8-digit candidates, extracts known Stage 1 attributes
+    and prior customer-provided evidence, and filters dynamic clarification questions so
+    already-extracted or 'I don't know' attributes are not re-asked.
     """
     already_known: set[str] = set()
     if getattr(product_intent, "constituent_materials", None):
@@ -476,28 +478,38 @@ def compare_competing_candidates(
         already_known.update({"construction", "processing", "form"})
     if getattr(product_intent, "product_form", None):
         already_known.add("form")
-    if getattr(product_intent, "function_use", None):
+    fn_use = str(getattr(product_intent, "function_use", "") or "").strip()
+    if fn_use and fn_use.lower() not in {"general commercial goods", "none", "not_applicable"}:
         already_known.add("function")
 
+    ce = customer_evidence or {}
+    unknown_attrs = {str(a).lower().strip() for a in (ce.get("unknown_attributes") or []) if str(a).strip()}
+    answered_attrs = {str(a).lower().strip() for a in (ce.get("confirmed_attributes") or {}).keys() if str(a).strip()}
+
     competing_summary: List[Dict[str, Any]] = []
-    for c in list(qualifying_leaves)[:5]:
+    for c in list(qualifying_leaves)[:8]:
         hsn = c.candidate.hsn_code
         ev = evidence_by_hsn.get(hsn, {})
         raw = raw_records_by_id.get(hsn, {})
         competing_summary.append({
             "hsn_code": hsn,
             "heading_4digit": hsn[:4],
+            "subheading_6digit": hsn[:6],
             "tariff_item_desc": raw.get("tariff_item_desc") or getattr(c.candidate, "tariff_item_desc", ""),
+            "subheading_6digit_desc": raw.get("subheading_6digit_desc") or getattr(c.candidate, "subheading_6digit_desc", ""),
             "evidence_status": ev.get("status"),
+            "compatibility_level": ev.get("compatibility_level"),
+            "identity_alignment": ev.get("identity_alignment"),
             "supporting": ev.get("statutory_article_matches") or ev.get("article_matches") or [],
             "missing_attributes": ev.get("missing_attributes") or [],
+            "unconfirmed_qualifiers": ev.get("unconfirmed_statutory_qualifiers") or [],
             "contradictions": ev.get("contradictions") or [],
         })
 
     filtered_questions: List[Dict[str, Any]] = []
     for q in questions:
         attr = str(q.get("attribute") or "").lower().strip()
-        if attr in already_known:
+        if attr in already_known or attr in unknown_attrs or attr in answered_attrs:
             continue
         q_copy = dict(q)
         if not q_copy.get("why_needed") and len(competing_summary) >= 2:
@@ -509,7 +521,8 @@ def compare_competing_candidates(
 
     return {
         "competing_candidates": competing_summary,
-        "already_extracted_attributes": sorted(already_known),
+        "already_extracted_attributes": sorted(already_known | answered_attrs),
+        "unknown_attributes": sorted(unknown_attrs),
         "filtered_questions": filtered_questions,
     }
 
@@ -534,23 +547,17 @@ def build_stage3_final_decision(
     prediction_level: Optional[str] = None,
     hierarchy_confidences: Optional[Dict[str, float]] = None,
     hierarchy_depth_info: Optional[Dict[str, Any]] = None,
+    customer_evidence: Optional[Dict[str, Any]] = None,
+    evidence_provenance: Optional[Dict[str, Any]] = None,
+    evidence_re_evaluation: Optional[Dict[str, Any]] = None,
+    clarification_round: int = 0,
 ) -> Dict[str, Any]:
     """
-    Layers 6 & 7: Maps internal decision state to the 4 canonical Stage 3 outcomes
+    Layers 6 & 7: Maps internal decision state to the canonical Stage 3 outcomes
+    (EXACT_CLASSIFICATION, CUSTOMER_CLARIFICATION_REQUIRED, ABSTAIN)
     and builds the complete customer-facing hierarchical statutory verification report
     across 2-digit Chapter, 4-digit Heading, 6-digit Subheading, and 8-digit Tariff Item.
     """
-    if prediction_mode == "EXACT_HSN" and final_hsn:
-        outcome = "EXACT_CLASSIFICATION"
-    elif prediction_mode == "MULTIPLE_CANDIDATES":
-        outcome = "MULTIPLE_CANDIDATES"
-    elif prediction_mode in {"CHAPTER_ONLY_CLARIFY", "INSUFFICIENT_INFORMATION"} and questions:
-        outcome = "CUSTOMER_CLARIFICATION_REQUIRED"
-    elif prediction_mode == "OUT_OF_SCHEDULE":
-        outcome = "ABSTAIN"
-    else:
-        outcome = "ABSTAIN"
-
     top_cand = qualifying_leaves[0] if qualifying_leaves else None
     focus_hsn = final_hsn or (top_cand.candidate.hsn_code if top_cand else None)
     focus_raw = raw_records_by_id.get(focus_hsn, {}) if focus_hsn else {}
@@ -558,6 +565,44 @@ def build_stage3_final_decision(
     gir_eval = evaluate_gir_sequence(
         product_intent, qualifying_leaves, evidence_by_hsn, raw_records_by_id, dist_analysis
     )
+
+    comparison = compare_competing_candidates(
+        product_intent,
+        qualifying_leaves,
+        evidence_by_hsn,
+        raw_records_by_id,
+        questions,
+        customer_evidence=customer_evidence,
+    )
+    filtered_questions = list(comparison["filtered_questions"])
+
+    # If non-exact ambiguity remains and filtered_questions became empty, try generating
+    # fresh runtime questions from competing leaves + conditional statutory notes.
+    if (
+        not filtered_questions
+        and prediction_mode in {"CHAPTER_ONLY_CLARIFY", "INSUFFICIENT_INFORMATION", "MULTIPLE_CANDIDATES"}
+        and len(qualifying_leaves) >= 2
+    ):
+        from src.ml.stage3_clarification_engine import generate_dynamic_clarification_questions
+        filtered_questions = generate_dynamic_clarification_questions(
+            original_description=original_description,
+            product_intent=product_intent,
+            competing_candidates=qualifying_leaves,
+            evidence_by_hsn=evidence_by_hsn,
+            raw_records_by_id=raw_records_by_id,
+            note_evaluation=gir_eval.get("note_evaluation"),
+            customer_evidence=customer_evidence,
+        )
+
+    if prediction_mode == "EXACT_HSN" and final_hsn:
+        outcome = "EXACT_CLASSIFICATION"
+    elif prediction_mode == "OUT_OF_SCHEDULE":
+        outcome = "ABSTAIN"
+    elif filtered_questions and prediction_mode in {"CHAPTER_ONLY_CLARIFY", "INSUFFICIENT_INFORMATION", "MULTIPLE_CANDIDATES"}:
+        outcome = "CUSTOMER_CLARIFICATION_REQUIRED"
+    else:
+        # No useful question can resolve the ambiguity (or customer marked attributes unknown) -> abstain
+        outcome = "ABSTAIN"
 
     # Guard: an 8-digit EXACT_CLASSIFICATION must pass hierarchy_valid
     if outcome == "EXACT_CLASSIFICATION" and not hierarchy.get("hierarchy_valid"):
@@ -612,20 +657,30 @@ def build_stage3_final_decision(
 
     focus_ev = evidence_by_hsn.get(focus_hsn, {}) if focus_hsn else {}
     gst_rate = lookup_verified_gst_rate(eff_final_hsn) if outcome == "EXACT_CLASSIFICATION" else None
-    comparison = compare_competing_candidates(
-        product_intent, qualifying_leaves, evidence_by_hsn, raw_records_by_id, questions
-    )
+
+    if outcome == "ABSTAIN" and not filtered_questions and (customer_evidence or {}).get("unknown_attributes"):
+        abstain_note = (
+            "Abstained from forcing an 8-digit HSN: distinguishing attributes "
+            f"({', '.join((customer_evidence or {}).get('unknown_attributes') or [])}) could not be confirmed."
+        )
+        eff_reason = abstain_note
+    else:
+        eff_reason = clarification_reason
 
     default_reason = (
         f"Exact 8-digit HSN {eff_final_hsn} verified under GIR 1 & GIR 6 with statutory support."
         if outcome == "EXACT_CLASSIFICATION"
         else (
             f"6-digit Subheading {eff_final_sub6} verified; clarification required to select an 8-digit tariff item."
-            if eff_final_sub6
+            if eff_final_sub6 and outcome == "CUSTOMER_CLARIFICATION_REQUIRED"
             else (
                 f"4-digit Heading {eff_final_h4} verified under GIR 1; clarification required for subheading/tariff item."
-                if eff_final_h4
-                else "Statutory evidence insufficient for an exact 8-digit determination."
+                if eff_final_h4 and outcome == "CUSTOMER_CLARIFICATION_REQUIRED"
+                else (
+                    "Statutory ambiguity cannot be resolved by further clarification; safely abstaining without forcing an HSN."
+                    if outcome == "ABSTAIN"
+                    else "Statutory evidence insufficient for an exact 8-digit determination."
+                )
             )
         )
     )
@@ -643,7 +698,7 @@ def build_stage3_final_decision(
         "hierarchy_depth_available": dict(hierarchy_depth_info or {}),
         "calibrated_confidence": round(float(hsn_confidence), 4),
         "product_description": original_description,
-        "decision_reason": clarification_reason or default_reason,
+        "decision_reason": eff_reason or default_reason,
         "hierarchy_verification": hierarchy,
         "gir_reasoning": gir_eval["gir_reasoning"],
         "supporting_notes": gir_eval["supporting_notes"],
@@ -653,10 +708,18 @@ def build_stage3_final_decision(
             "article_matches": focus_ev.get("article_matches", []),
             "statutory_article_matches": focus_ev.get("statutory_article_matches", []),
             "material_matches": focus_ev.get("material_matches", []),
+            "statutory_material_matches": focus_ev.get("statutory_material_matches", []),
+            "identity_alignment": focus_ev.get("identity_alignment", ""),
+            "material_alignment": focus_ev.get("material_alignment", ""),
+            "functional_alignment": focus_ev.get("functional_alignment", ""),
+            "statutory_scope_alignment": focus_ev.get("statutory_scope_alignment", ""),
             "trace_summary": focus_ev.get("trace_summary", ""),
         },
         "contradictory_evidence": list(focus_ev.get("contradictions") or []) + list(contradicted_reasons[:5]),
         "unresolved_distinction": dist_analysis.get("distinguishing_phrases", {}),
-        "clarification_questions": comparison["filtered_questions"] if outcome in {"CUSTOMER_CLARIFICATION_REQUIRED", "MULTIPLE_CANDIDATES"} else [],
+        "clarification_round": int(clarification_round),
+        "clarification_questions": filtered_questions if outcome == "CUSTOMER_CLARIFICATION_REQUIRED" else [],
+        "evidence_provenance": dict(evidence_provenance or {}),
+        "evidence_re_evaluation": dict(evidence_re_evaluation or {}),
         "verified_gst_rate": gst_rate,
     }

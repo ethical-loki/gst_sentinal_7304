@@ -507,27 +507,38 @@ class HSNRAGApplicationLayer:
 
     def stage1_context_aggregator(
         self,
-        base_product: str,
-        user_clarification: str,
-        existing_attributes: Optional[Dict[str, Any]] = None
+        base_product: str = "",
+        user_clarification: str = "",
+        existing_attributes: Optional[Dict[str, Any]] = None,
+        product_name: str = "",
+        product_description: str = "",
     ) -> Dict[str, Any]:
         """
         Stage 1: The Context Aggregator (100% Dynamic Attribute, Description & Chapter 01–99 Merger).
-        Takes the Base Product Name, merges the full Product Description / Clarification provided by the user,
-        extracts constituent material, construction/form, and Official Chapter 01–99 Category, and builds
-        a high-signal Master Search String.
+        Takes dual inputs (`product_name` + `product_description`) or legacy `base_product` +
+        `user_clarification`, extracts constituent material, construction/form, components, and
+        intended function, and builds a high-signal Master Search String.
         """
-        base_clean = (base_product or "").strip()
+        pname = (product_name or "").strip()
+        pdesc = (product_description or "").strip()
+        base_clean = (base_product or "").strip() or pname or pdesc
         clarif_clean = (user_clarification or "").strip()
-        combined_raw = f"{base_clean} {clarif_clean}".lower()
+        effective_desc = pdesc if pdesc else ("" if pname else base_clean)
+        combined_text = " ".join(x for x in (pname or base_clean, effective_desc if effective_desc and effective_desc != (pname or base_clean) else "", clarif_clean) if x).strip()
+        combined_raw = combined_text.lower()
 
         if not existing_attributes:
-            base_ext = self._extract_attributes_deterministic(f"{base_clean} {clarif_clean}".strip())
+            base_ext = self._extract_attributes_deterministic(combined_text or base_clean)
             existing_attributes = base_ext.attributes.model_dump()
 
-        # Dynamically extract material, form, use, and mounted state from Stage 1 analyzer + statutory JSON indexes
+        # Dynamically extract material, form, use, components, and conflicts from Stage 1 analyzer
         from src.nlp.product_intent_analyzer import analyze_product_intent
-        struct_intent = analyze_product_intent(base_clean, clarification=clarif_clean)
+        struct_intent = analyze_product_intent(
+            base_clean,
+            clarification=clarif_clean,
+            product_name=pname,
+            product_description=pdesc,
+        )
 
         mat_normalized = existing_attributes.get("material") or ""
         raw_proc = existing_attributes.get("processing_state") or ""
