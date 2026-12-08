@@ -14811,7 +14811,7 @@
         "steel hexagonal hexagonal"
       ]
     },
-    "stage1_latency_ms": 31081.8,
+    "stage1_latency_ms": 25683.75,
     "attribute_relationships": [
       {
         "attribute_type": "finished_article",
@@ -15779,6 +15779,264 @@
     "raw_llm_response": "{\n  \"physical_product\": \"Industrial electrical control panel\",\n  \"finished_article\": null,\n  \"material\": \"steel\",\n  \"construction\": \"closed\",\n  \"intended_use\": \"industrial electrical control panel\",\n  \"search_terms\": [\"industrial\", \"electrical\", \"control panel\"],\n  \"unstated_attributes\": \"\",\n  \"reading_confidence\": \"clear\"\n}",
     "validation_errors": [],
     "synthesized_search_string": "Industrial electrical control panel | Terms: industrial electrical control, electrical control panel, industrial electrical, electrical control | Construction: closed | Terms: industrial, electrical, control panel, closed",
+    "is_cache_hit": false,
+    "clarification_merged": false
+  },
+  "8697789ea77cf0248b9cad1234e88176b5530bd4fae5a1785eb5ca6e71730c0b": {
+    "raw_query": "Industrial Three-Phase AC Induction Motor",
+    "physical_product": "Industrial Three-Phase AC Induction Motor",
+    "finished_article": "Industrial Three-Phase AC Induction Motor",
+    "material": null,
+    "construction": null,
+    "intended_use": null,
+    "ingredients_or_additives": [],
+    "components_or_parts": [],
+    "packaging_or_presentation": null,
+    "alternative_names_and_aliases": [],
+    "function_details": {
+      "action": null,
+      "actions": [],
+      "mechanism": "induction",
+      "target_object": null,
+      "target_objects": [],
+      "application": null,
+      "evidence_type": "INFERRED"
+    },
+    "entity_relationship_graph": [],
+    "field_confidences": {
+      "finished_article": 0.92,
+      "constituent_materials": 0.0,
+      "components_or_parts": 0.0,
+      "function_use": 0.0,
+      "processing_form": 0.0
+    },
+    "stage2_search_representation": {
+      "primary_commercial_product": "Industrial Three-Phase AC Induction Motor",
+      "consolidated_identity": "Industrial Three-Phase AC Induction Motor",
+      "product_identity_and_aliases": [
+        "Industrial Three-Phase AC Induction Motor"
+      ],
+      "relevant_attributes": [
+        {
+          "name": "electrical_mechanical",
+          "value": "Three-Phase",
+          "role": "ATTRIBUTE",
+          "source_span": "Three-Phase",
+          "confidence": 0.9,
+          "evidence_type": "EXPLICIT",
+          "validation_status": "VALIDATED"
+        },
+        {
+          "name": "electrical_mechanical",
+          "value": "AC",
+          "role": "ATTRIBUTE",
+          "source_span": "AC",
+          "confidence": 0.9,
+          "evidence_type": "EXPLICIT",
+          "validation_status": "VALIDATED"
+        }
+      ],
+      "constituent_materials": [],
+      "enclosure_materials": [],
+      "integrated_components": [],
+      "function_and_application": null,
+      "dynamic_statutory_terms": [
+        "phase ac induction",
+        "ac induction motor",
+        "phase ac",
+        "ac induction",
+        "induction motor",
+        "industrial"
+      ]
+    },
+    "stage1_latency_ms": 24147.79,
+    "attribute_relationships": [
+      {
+        "attribute_type": "finished_article",
+        "value": "Industrial Three-Phase AC Induction Motor",
+        "role": "FINISHED_ARTICLE",
+        "clause_source": "head",
+        "confidence": 0.92,
+        "evidence_trace": "leading head phrase before top-level markers: 'Industrial Three-Phase AC Induction Motor'",
+        "evidence_type": "EXPLICIT",
+        "validation_status": "VALIDATED"
+      }
+    ],
+    "reading_confidence": "partial",
+    "outcome_type": "SUCCESS",
+    "grounded_search_terms": [
+      "phase ac induction",
+      "ac induction motor",
+      "phase ac",
+      "ac induction",
+      "induction motor",
+      "industrial"
+    ],
+    "unstated_attributes": [
+      "material",
+      "capacity_or_rating"
+    ],
+    "dropped_terms": [],
+    "top_headings_shown": [
+      "Electrical machinery and equipment and parts thereof; sound recorders and reproducers, television image and sound recorders and reproducers, and parts and accessories of such articles | ELECTRIC MOTORS AND GENERATORS (EXCLUDING GENERATING SETS); MOTORS OF AN OUTPUT NOT EXCEEDING 37.5 W; OF AN OUTPUT NOT EXCEEDING 750 W; OF AN OUTPUT EXCEEDING 750 W BUT NOT EXCEEDING 75 KW; OF AN OUTPUT EXCEEDING 75 KW BUT NOT EXCEEDING 375 KW; OF AN OUTPUT EXCEEDING 375 KW; OTHER AC MOTORS, SINGLE-PHASE; OF AN OUTPUT EXCEEDING 75 KW; AC GENERATORS (ALTERNATORS); OF AN OUTPUT EXCEEDING 750 KVA; MICRO MOTOR; STEPPER M | electric motors and generators master classification category comprehensive electrical goods line sub output not exceeding product group motor micro s",
+      "Electrical machinery and equipment and parts thereof; sound recorders and reproducers, television image and sound recorders and reproducers, and parts and accessories of such articles | PARTS SUITABLE FOR USE SOLELY OR PRINCIPALLY WITH THE MACHINES OF HEADING  OR ; PARTS OF GENERATOR (AC OR DC; OF DC MOTOR | parts electric motors and generators master classification category comprehensive electrical goods line sub suitable for use solely principally with t",
+      "Electrical machinery and equipment and parts thereof; sound recorders and reproducers, television image and sound recorders and reproducers, and parts and accessories of such articles | INDUSTRIAL OR LABORATORY ELECTRIC FURNACES AND OVENS (INCLUDING THOSE FUNCTIONING BY INDUCTION OR DIELECTRIC LOSS); OTHER INDUSTRIAL OR LABORATORY EQUIPMENT FOR THE HEAT TREATMENT OF MATERIALS BY INDUCTION OR DIELECTRIC LOSS; OTHER FURNACES AND OVENS; RESISTANCE HEATED FURNACES AND OVENS; HOT ISOSTATIC PRESSES; FURNACES AND OVENS FUNCTIONING BY INDUCTION OR DIELECTRIC LOSS; FOR MELTING; ELECTRON BEAM FURNACES; PLASMA | industrial and laboratory electric furnaces master classification category comprehensive electrical goods line ovens including those functioning induc",
+      "Nuclear reactors, boilers, machinery and mechanical appliances; parts thereof | AIR CONDITIONING MACHINES, COMPRISING A MOTOR- DRIVEN FAN AND ELEMENTS FOR CHANGING THE TEMPERATURE AND HUMIDITY, INCLUDING THOSE MACHINES IN WHICH THE HUMIDITY CANNOT BE SEPARATELY REGULATED; OF A KIND DESIGNED TO BE FIXED TO A WINDOW, WALL, CEILING OR FLOOR, SELF-CONTAINED OR \u00bfSPLIT-SYSTEM\u00bf;\u00bf;; OF A KIND USED FOR PERSONS IN MOTOR VEHICLES; INCORPORATING A REFRIGERATING UNIT AND A VALVE FOR REVERSAL OF THE COOLING O | air conditioning machines and systems master classification category industrial machinery apparatus sub kind designed fixed window wall ceiling floor ",
+      "Electrical machinery and equipment and parts thereof; sound recorders and reproducers, television image and sound recorders and reproducers, and parts and accessories of such articles | ELECTRO-MECHANICAL DOMESTIC APPLIANCES, WITH SELF CONTAINED ELECTRIC MOTOR, OTHER THAN VACUUM CLEANERS OF HEADING .; FOOD GRINDERS AND MIXERS; FRUIT OR VEGETABLE JUICE EXTRACTORS; VACUUM CLEANERS, INCLUDING DRY AND WET VACUUM CLEANERS; FLOOR POLISHERS; KITCHEN WASTE DISPOSERS; FOOD GRINDERS; OTHER APPLIANCES; PARTS | electro mechanical domestic food appliances master classification category comprehensive electrical goods line with self contained electric motor vacu"
+    ],
+    "is_valid": true,
+    "error_message": "JSON parse error: Expecting ':' delimiter: line 1 column 38 (char 37)",
+    "retries_used": 2,
+    "extraction_source": "RULE_BASED_FALLBACK",
+    "raw_llm_response": "{\"electrical machinery and equipment\", \"industrial three-phase ac induction motor\"}",
+    "validation_errors": [
+      "attempt_0: JSON parse error: Expecting ':' delimiter: line 1 column 38 (char 37)",
+      "retry_1: JSON parse error: Expecting ':' delimiter: line 1 column 38 (char 37)",
+      "retry_2: JSON parse error: Expecting ':' delimiter: line 1 column 38 (char 37)"
+    ],
+    "synthesized_search_string": "Industrial Three-Phase AC Induction Motor | Terms: phase ac induction, ac induction motor, phase ac, ac induction",
+    "is_cache_hit": false,
+    "clarification_merged": false
+  },
+  "e9ba98f6f4270ee5a83838503074cb6313c1ce21b1b93c277ac9f6bb13c9e64c": {
+    "raw_query": "Industrial Three-Phase AC Induction Motor | Terms: phase ac induction, ac induction motor, phase ac, ac induction",
+    "physical_product": "Industrial Three",
+    "finished_article": "Industrial Three-Phase AC Induction Motor | Terms: phase ac induction, ac induction motor, phase ac, ac induction",
+    "material": null,
+    "construction": null,
+    "intended_use": null,
+    "ingredients_or_additives": [],
+    "components_or_parts": [],
+    "packaging_or_presentation": null,
+    "alternative_names_and_aliases": [],
+    "function_details": {
+      "action": null,
+      "actions": [],
+      "mechanism": "induction",
+      "target_object": null,
+      "target_objects": [],
+      "application": null,
+      "evidence_type": "INFERRED"
+    },
+    "entity_relationship_graph": [],
+    "field_confidences": {
+      "finished_article": 0.92,
+      "constituent_materials": 0.0,
+      "components_or_parts": 0.0,
+      "function_use": 0.0,
+      "processing_form": 0.0
+    },
+    "stage2_search_representation": {
+      "primary_commercial_product": "Industrial Three-Phase AC Induction Motor | Terms: phase ac induction, ac induction motor, phase ac, ac induction",
+      "consolidated_identity": "Industrial Three-Phase AC Induction Motor | Terms: phase ac induction, ac induction motor, phase ac, ac induction",
+      "product_identity_and_aliases": [
+        "Industrial Three-Phase AC Induction Motor | Terms: phase ac induction, ac induction motor, phase ac, ac induction"
+      ],
+      "relevant_attributes": [
+        {
+          "name": "electrical_mechanical",
+          "value": "Three-Phase",
+          "role": "ATTRIBUTE",
+          "source_span": "Three-Phase",
+          "confidence": 0.9,
+          "evidence_type": "EXPLICIT",
+          "validation_status": "VALIDATED"
+        },
+        {
+          "name": "electrical_mechanical",
+          "value": "AC",
+          "role": "ATTRIBUTE",
+          "source_span": "AC",
+          "confidence": 0.9,
+          "evidence_type": "EXPLICIT",
+          "validation_status": "VALIDATED"
+        },
+        {
+          "name": "electrical_mechanical",
+          "value": "ac",
+          "role": "ATTRIBUTE",
+          "source_span": "ac",
+          "confidence": 0.9,
+          "evidence_type": "EXPLICIT",
+          "validation_status": "VALIDATED"
+        },
+        {
+          "name": "electrical_mechanical",
+          "value": "ac",
+          "role": "ATTRIBUTE",
+          "source_span": "ac",
+          "confidence": 0.9,
+          "evidence_type": "EXPLICIT",
+          "validation_status": "VALIDATED"
+        },
+        {
+          "name": "electrical_mechanical",
+          "value": "ac",
+          "role": "ATTRIBUTE",
+          "source_span": "ac",
+          "confidence": 0.9,
+          "evidence_type": "EXPLICIT",
+          "validation_status": "VALIDATED"
+        },
+        {
+          "name": "electrical_mechanical",
+          "value": "ac",
+          "role": "ATTRIBUTE",
+          "source_span": "ac",
+          "confidence": 0.9,
+          "evidence_type": "EXPLICIT",
+          "validation_status": "VALIDATED"
+        }
+      ],
+      "constituent_materials": [],
+      "enclosure_materials": [],
+      "integrated_components": [],
+      "function_and_application": null,
+      "dynamic_statutory_terms": [
+        "parts suitable use",
+        "suitable use solely",
+        "use solely principally"
+      ]
+    },
+    "stage1_latency_ms": 30862.12,
+    "attribute_relationships": [
+      {
+        "attribute_type": "finished_article",
+        "value": "Industrial Three-Phase AC Induction Motor | Terms: phase ac induction, ac induction motor, phase ac, ac induction",
+        "role": "FINISHED_ARTICLE",
+        "clause_source": "head",
+        "confidence": 0.92,
+        "evidence_trace": "leading head phrase before top-level markers: 'Industrial Three-Phase AC Induction Motor | Terms: phase ac induction, ac induct'",
+        "evidence_type": "EXPLICIT",
+        "validation_status": "VALIDATED"
+      }
+    ],
+    "reading_confidence": "clear",
+    "outcome_type": "SUCCESS",
+    "grounded_search_terms": [
+      "parts suitable use",
+      "suitable use solely",
+      "use solely principally"
+    ],
+    "unstated_attributes": [
+      "material",
+      "capacity_or_rating"
+    ],
+    "dropped_terms": [],
+    "top_headings_shown": [
+      "Electrical machinery and equipment and parts thereof; sound recorders and reproducers, television image and sound recorders and reproducers, and parts and accessories of such articles | PARTS SUITABLE FOR USE SOLELY OR PRINCIPALLY WITH THE MACHINES OF HEADING  OR ; PARTS OF GENERATOR (AC OR DC; OF DC MOTOR | parts electric motors and generators master classification category comprehensive electrical goods line sub suitable for use solely principally with t",
+      "Electrical machinery and equipment and parts thereof; sound recorders and reproducers, television image and sound recorders and reproducers, and parts and accessories of such articles | INDUSTRIAL OR LABORATORY ELECTRIC FURNACES AND OVENS (INCLUDING THOSE FUNCTIONING BY INDUCTION OR DIELECTRIC LOSS); OTHER INDUSTRIAL OR LABORATORY EQUIPMENT FOR THE HEAT TREATMENT OF MATERIALS BY INDUCTION OR DIELECTRIC LOSS; OTHER FURNACES AND OVENS; RESISTANCE HEATED FURNACES AND OVENS; HOT ISOSTATIC PRESSES; FURNACES AND OVENS FUNCTIONING BY INDUCTION OR DIELECTRIC LOSS; FOR MELTING; ELECTRON BEAM FURNACES; PLASMA | industrial and laboratory electric furnaces master classification category comprehensive electrical goods line ovens including those functioning induc",
+      "Electrical machinery and equipment and parts thereof; sound recorders and reproducers, television image and sound recorders and reproducers, and parts and accessories of such articles | ELECTRIC MOTORS AND GENERATORS (EXCLUDING GENERATING SETS); MOTORS OF AN OUTPUT NOT EXCEEDING 37.5 W; OF AN OUTPUT NOT EXCEEDING 750 W; OF AN OUTPUT EXCEEDING 750 W BUT NOT EXCEEDING 75 KW; OF AN OUTPUT EXCEEDING 75 KW BUT NOT EXCEEDING 375 KW; OF AN OUTPUT EXCEEDING 375 KW; OTHER AC MOTORS, SINGLE-PHASE; OF AN OUTPUT EXCEEDING 75 KW; AC GENERATORS (ALTERNATORS); OF AN OUTPUT EXCEEDING 750 KVA; MICRO MOTOR; STEPPER M | electric motors and generators master classification category comprehensive electrical goods line sub output not exceeding product group motor micro s",
+      "Articles of iron or steel | SPRINGS AND LEAVES FOR SPRINGS, OF IRON OR STEEL; LEAF-SPRINGS AND LEAVES THEREFOR; FOR MOTOR VEHICLES; FOR RAILWAYS AND TRAMWAYS; LEAF SPRINGS --- LEAVES FOR SPRINGS; HELICAL SPRINGS; COIL SPRING FOR RAILWAYS, TRAMWAYS; SPRING PINS | springs and leaves for master category leaf helical coil disc therefor laminated automotive suspension motor vehicles multi truck parabolic vehicle ra",
+      "Nuclear reactors, boilers, machinery and mechanical appliances; parts thereof | FORK-LIFT TRUCKS; OTHER WORKS TRUCKS FITTED WITH LIFTING OR HANDLING EQUIPMENT; SELF-PROPELLED TRUCKS POWERED BY AN ELECTRIC MOTOR;  FORK-LIFT TRUCKS; OTHER WORKS TRUCKS FITTED WITH LIFTING OR HANDLING EQUIPMENT OTHER SELF-PROPELLED TRUCKS;  FORK-LIFT TRUCKS; OTHER WORKS TRUCKS FITTED WITH LIFTING OR HANDLING EQUIPMENT OTHER TRUCKS | fork lift trucks and works with lifting equipment master classification category industrial machinery apparatus self propelled powered electric motor "
+    ],
+    "is_valid": true,
+    "error_message": null,
+    "retries_used": 0,
+    "extraction_source": "HYBRID",
+    "raw_llm_response": "{\n  \"physical_product\": \"Industrial Three",
+    "validation_errors": [],
+    "synthesized_search_string": "Industrial Three-Phase AC Induction Motor | Terms: phase ac induction, ac induction motor, phase ac, ac induction | Terms: parts suitable use, suitable use solely, use solely principally",
     "is_cache_hit": false,
     "clarification_merged": false
   }

@@ -1,4 +1,4 @@
-# GST Sentinel — HSN Chapter Predictor (Module 5)
+# Smart HSN/SAC Code Auto-Suggestion (Module 5)
 
 An offline, local-first machine learning and neural retrieval system for classifying commercial product names into statutory 2-digit HSN Chapters (01–99, excluding reserved Chapter 77).
 

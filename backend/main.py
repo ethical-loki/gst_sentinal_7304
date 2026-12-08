@@ -34,7 +34,7 @@ from fastapi.staticfiles import StaticFiles
 # Define root directory based on backend/main.py location
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-app = FastAPI(title="GST_Sentinel HSN Auto-Suggest API")
+app = FastAPI(title="Smart HSN/SAC Code Auto-Suggestion API")
 
 # Serve /static directory for CSS/JS/HTML assets
 STATIC_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "static")
@@ -650,6 +650,6 @@ async def serve_frontend():
 
 if __name__ == "__main__":
     import uvicorn
-    print("\n🚀 Starting GST Sentinel Server at http://127.0.0.1:8000 ...")
+    print("\n🚀 Starting Smart HSN/SAC Code Auto-Suggestion Server at http://127.0.0.1:8000 ...")
     print("👉 HSN Code Search Engine                   : http://127.0.0.1:8000/\n")
     uvicorn.run("backend.main:app", host="127.0.0.1", port=8000, reload=True)

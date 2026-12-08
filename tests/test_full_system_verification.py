@@ -17,7 +17,7 @@ def test_hsn_homepage_served():
     assert resp.status_code == 200
     assert "text/html" in resp.headers["content-type"]
     assert "HSN Code Intelligence" in resp.text
-    assert "GST SENTINEL" in resp.text or "GST_Sentinel" in resp.text
+    assert "Smart HSN/SAC Code Auto-Suggestion" in resp.text
     assert "view-qwen" not in resp.text
     assert "DeepSeek-V4 Neural Verifier" not in resp.text
 
